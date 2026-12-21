@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Pylon – charte graphique</title>
+<style>
+  :root{--accent:#38BDF8;--bg:#0B0B0B;--panel:#141414;--line:#262626;--muted:#8a8a8a}
+  *{box-sizing:border-box}
+  body{margin:0;background:#1a1a1a;color:#e8e8e8;font-family:Inter,"Segoe UI",system-ui,sans-serif}
+  .wrap{max-width:1000px;margin:0 auto;padding:48px 32px 96px}
+  h1{font-weight:300;font-size:40px;letter-spacing:.02em;margin:0 0 6px}
+  h2{font-weight:500;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:56px 0 16px}
+  p.sub{color:var(--muted);margin:0}
+  .grid{display:grid;gap:16px}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g4{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+  .g7{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}
+  .grid>*{min-width:0}
+  @media (max-width:760px){.g2,.g3{grid-template-columns:1fr}.g3>.card[style*="span 2"]{grid-column:auto!important}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:170px;color:var(--accent)}
+  .card.light{background:#f4f4f4;border-color:#ddd;color:#0b0b0b}
+  .card.acc{background:var(--accent);border-color:var(--accent);color:#0b0b0b}
+  .card.white{color:#fff}
+  .cap{font-size:12px;color:var(--muted);text-align:center}
+  .light .cap{color:#666}
+  .acc .cap{color:#0b0b0bb0}
+  .row{display:flex;align-items:center;gap:18px}
+  .col{display:flex;flex-direction:column;align-items:center;gap:12px}
+  .word{font-weight:300;letter-spacing:.32em;text-transform:uppercase;color:#f0f0f0;line-height:1;padding-left:.32em}
+  .light .word{color:#0b0b0b}
+  .acc .word{color:#0b0b0b}
+  .word.w{color:#fff}
+  .sizes{display:flex;align-items:flex-end;gap:28px}
+  .sw{border-radius:12px;padding:16px;height:96px;display:flex;flex-direction:column;justify-content:flex-end;font-size:12px;color:#0b0b0b}
+  .sw b{font-weight:600;font-size:13px}
+  .type{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:28px}
+  .type .big{font-size:44px;font-weight:300;letter-spacing:.02em}
+  .type .l{font-size:12px;color:var(--muted);margin-bottom:4px}
+  .time{font-family:"Cascadia Mono",Consolas,monospace;font-size:14px;color:var(--accent)}
+  .splash{background:#0f0f0f;border:1px solid var(--line);border-radius:14px;padding:48px 32px;display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center}
+  .splash h3{font-weight:300;font-size:30px;margin:0}
+  .splash p{max-width:520px;color:#9a9a9a;font-size:14px;line-height:1.6;margin:0}
+  .btn{background:var(--accent);color:#0b0b0b;font-weight:600;font-size:14px;padding:8px 28px;border-radius:6px}
+  .player{background:#0f0f0f;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .titlebar{height:32px;background:#111;display:flex;align-items:center;gap:10px;padding:0 12px;color:var(--accent);font-size:12px}
+  .titlebar span{color:#999;margin:0 auto}
+  .controls{height:34px;background:#111;display:flex;align-items:center;gap:12px;padding:0 14px;font-size:11px;color:#999}
+  .bar{flex:1;height:8px;background:#1d1d1d;border-radius:4px;position:relative}
+  .bar i{position:absolute;left:0;top:0;bottom:0;width:22%;background:var(--accent);border-radius:4px}
+  .stage{height:150px;background:#151515;display:flex;align-items:center;justify-content:center}
+  svg{overflow:visible}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="mark" viewBox="0 0 120 120">
+      <g fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M60 8 V22"/><path d="M45 22 H75"/><path d="M30 42 H90"/><path d="M56 22 L36 110 M64 22 L84 110"/><path d="M45.5 80 H74.5"/>
+      </g>
+    </symbol>
+    <!-- trait un peu plus épais pour les petites tailles -->
+    <symbol id="mark-s" viewBox="0 0 120 120">
+      <g fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M60 8 V22"/><path d="M45 22 H75"/><path d="M30 42 H90"/><path d="M56 22 L36 110 M64 22 L84 110"/><path d="M45.5 80 H74.5"/>
+      </g>
+    </symbol>
+    <symbol id="icon" viewBox="0 0 120 120">
+      <rect x="4" y="4" width="112" height="112" rx="26" fill="currentColor"/>
+      <g transform="translate(14 14) scale(.77)" fill="none" stroke="#0B0B0B" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M60 8 V22"/><path d="M45 22 H75"/><path d="M30 42 H90"/><path d="M56 22 L36 110 M64 22 L84 110"/><path d="M45.5 80 H74.5"/>
+      </g>
+    </symbol>
+    <symbol id="icon-dark" viewBox="0 0 120 120">
+      <rect x="5" y="5" width="110" height="110" rx="26" fill="#121212" stroke="currentColor" stroke-width="2" opacity="1"/>
+      <g transform="translate(14 14) scale(.77)" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M60 8 V22"/><path d="M45 22 H75"/><path d="M30 42 H90"/><path d="M56 22 L36 110 M64 22 L84 110"/><path d="M45.5 80 H74.5"/>
+      </g>
+    </symbol>
+    <symbol id="icon-light" viewBox="0 0 120 120">
+      <rect x="5" y="5" width="110" height="110" rx="26" fill="#fff" stroke="#d8d8d8" stroke-width="2"/>
+      <g transform="translate(14 14) scale(.77)" fill="none" stroke="#0B0B0B" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M60 8 V22"/><path d="M45 22 H75"/><path d="M30 42 H90"/><path d="M56 22 L36 110 M64 22 L84 110"/><path d="M45.5 80 H74.5"/>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <h1>Pylon</h1>
+  <p class="sub">Charte graphique v1 · lecteur multimédia propulsé par libVLC · accent par défaut bleu ciel #38BDF8</p>
+
+  <h2>1 · Le symbole</h2>
+  <div class="grid g3">
+    <div class="card"><svg width="140" height="140"><use href="#mark"/></svg><div class="cap">Symbole principal</div></div>
+    <div class="card" style="grid-column:span 2">
+      <div class="sizes">
+        <div class="col"><svg width="96" height="96"><use href="#mark"/></svg><span class="cap">96</span></div>
+        <div class="col"><svg width="64" height="64"><use href="#mark"/></svg><span class="cap">64</span></div>
+        <div class="col"><svg width="40" height="40"><use href="#mark-s"/></svg><span class="cap">40 · trait épaissi</span></div>
+        <div class="col"><svg width="24" height="24"><use href="#mark-s"/></svg><span class="cap">24</span></div>
+        <div class="col"><svg width="16" height="16"><use href="#mark-s"/></svg><span class="cap">16</span></div>
+      </div>
+      <div class="cap">En dessous de 48 px, on passe à la version à trait épaissi, pour rester lisible.</div>
+    </div>
+  </div>
+
+  <h2>2 · Icône d'application</h2>
+  <div class="grid g3">
+    <div class="card"><svg width="120" height="120"><use href="#icon"/></svg><div class="cap">Principale · Windows, barre des tâches</div></div>
+    <div class="card"><svg width="120" height="120"><use href="#icon-dark"/></svg><div class="cap">Sombre · tray, notifications</div></div>
+    <div class="card light"><svg width="120" height="120"><use href="#icon-light"/></svg><div class="cap">Claire · fond clair</div></div>
+  </div>
+  <div class="grid g4" style="margin-top:16px">
+    <div class="card"><svg width="64" height="64"><use href="#icon"/></svg><div class="cap">64</div></div>
+    <div class="card"><svg width="32" height="32"><use href="#icon"/></svg><div class="cap">32</div></div>
+    <div class="card"><svg width="24" height="24"><use href="#icon"/></svg><div class="cap">24</div></div>
+    <div class="card"><svg width="16" height="16"><use href="#icon"/></svg><div class="cap">16 · favicon</div></div>
+  </div>
+
+  <h2>3 · Wordmark et logos complets</h2>
+  <div class="grid g2">
+    <div class="card"><span class="word" style="font-size:44px">Pylon</span><div class="cap">Wordmark · Inter Light 300, capitales, interlettrage +32 %</div></div>
+    <div class="card"><div class="row"><svg width="64" height="64"><use href="#mark"/></svg><span class="word" style="font-size:34px">Pylon</span></div><div class="cap">Logo horizontal</div></div>
+    <div class="card"><div class="col" style="gap:20px"><svg width="96" height="96"><use href="#mark"/></svg><span class="word" style="font-size:30px">Pylon</span></div><div class="cap">Logo vertical</div></div>
+    <div class="card"><div class="col" style="gap:8px"><div class="row"><svg width="48" height="48"><use href="#icon"/></svg><span class="word" style="font-size:26px">Pylon</span></div><span class="cap" style="letter-spacing:.04em">Lecteur multimédia · propulsé par libVLC</span></div><div class="cap">Avec signature (page « À propos », site)</div></div>
+  </div>
+
+  <h2>4 · Fonds et monochromes</h2>
+  <div class="grid g4">
+    <div class="card light"><div class="col"><svg width="72" height="72"><use href="#mark"/></svg><span class="word" style="font-size:20px">Pylon</span></div><div class="cap">Fond clair · noir</div></div>
+    <div class="card white" style="background:#222"><div class="col"><svg width="72" height="72"><use href="#mark"/></svg><span class="word w" style="font-size:20px">Pylon</span></div><div class="cap">Tout blanc</div></div>
+    <div class="card acc"><div class="col"><svg width="72" height="72"><use href="#mark"/></svg><span class="word" style="font-size:20px">Pylon</span></div><div class="cap">Sur la couleur d'accent</div></div>
+    <div class="card" style="background:#fff;border-color:#ddd;color:#0b0b0b"><div class="col"><svg width="72" height="72"><use href="#mark"/></svg><span class="word" style="font-size:20px;color:#0b0b0b">Pylon</span></div><div class="cap">Impression, noir pur</div></div>
+  </div>
+
+  <h2>5 · Couleurs d'accent</h2>
+  <div class="grid g7">
+    <div class="sw" style="background:#38BDF8"><b>Ciel</b>#38BDF8<br>par défaut</div>
+    <div class="sw" style="background:#E07F1C"><b>Orange</b>#E07F1C</div>
+    <div class="sw" style="background:#E3C12B"><b>Jaune</b>#E3C12B</div>
+    <div class="sw" style="background:#34B05A"><b>Vert</b>#34B05A</div>
+    <div class="sw" style="background:#8B5CF6"><b>Violet</b>#8B5CF6</div>
+    <div class="sw" style="background:#EC4899"><b>Rose</b>#EC4899</div>
+    <div class="sw" style="background:#9CA3AF"><b>Gris</b>#9CA3AF</div>
+  </div>
+  <div class="grid g4" style="margin-top:16px">
+    <div class="sw" style="background:#0B0B0B;color:#ccc;border:1px solid #333"><b>Fond</b>#0B0B0B</div>
+    <div class="sw" style="background:#141414;color:#ccc;border:1px solid #333"><b>Panneau</b>#141414</div>
+    <div class="sw" style="background:#262626;color:#ccc"><b>Ligne</b>#262626</div>
+    <div class="sw" style="background:#F0F0F0"><b>Texte</b>#F0F0F0</div>
+  </div>
+  <div class="grid g7" style="margin-top:16px">
+    <div class="card" style="min-height:120px;color:#38BDF8"><svg width="48" height="48"><use href="#icon"/></svg></div>
+    <div class="card" style="min-height:120px;color:#E07F1C"><svg width="48" height="48"><use href="#icon"/></svg></div>
+    <div class="card" style="min-height:120px;color:#E3C12B"><svg width="48" height="48"><use href="#icon"/></svg></div>
+    <div class="card" style="min-height:120px;color:#34B05A"><svg width="48" height="48"><use href="#icon"/></svg></div>
+    <div class="card" style="min-height:120px;color:#8B5CF6"><svg width="48" height="48"><use href="#icon"/></svg></div>
+    <div class="card" style="min-height:120px;color:#EC4899"><svg width="48" height="48"><use href="#icon"/></svg></div>
+    <div class="card" style="min-height:120px;color:#9CA3AF"><svg width="48" height="48"><use href="#icon"/></svg></div>
+  </div>
+  <p class="cap" style="margin-top:10px;text-align:left">L'icône de l'appli suit la couleur d'accent choisie dans les réglages, comme dans l'onboarding du design.</p>
+
+  <h2>6 · Typographie</h2>
+  <div class="type">
+    <div class="l">Titres, wordmark · Inter Light 300</div>
+    <div class="big">Welcome to Pylon</div>
+    <div class="l" style="margin-top:22px">Interface · Inter Regular 400 / Medium 500</div>
+    <div style="font-size:16px">Vidéos · Musique · Réseau · Playlists · Récent</div>
+    <div class="l" style="margin-top:22px">Durées et chiffres · Cascadia Mono (ou Consolas)</div>
+    <div class="time">00:02:10 &nbsp;━━━━━━━━○──────────&nbsp; 00:25:40</div>
+    <div class="cap" style="text-align:left;margin-top:18px">Inter est libre (licence OFL), déjà utilisée par le design Figma, et il se lit bien aussi à petite taille. Elle sera embarquée dans l'appli.</div>
+  </div>
+
+  <h2>7 · En situation</h2>
+  <div class="grid g2">
+    <div class="splash">
+      <svg width="84" height="84" style="color:var(--accent)"><use href="#mark"/></svg>
+      <h3>Welcome to Pylon!</h3>
+      <p>A free media player powered by libVLC. Plays most video and audio files, DVDs and streams.</p>
+      <div class="btn">Next</div>
+    </div>
+    <div class="player">
+      <div class="titlebar"><svg width="16" height="16"><use href="#mark-s"/></svg><span>Pylon</span></div>
+      <div class="stage"><svg width="56" height="56" style="color:#2a2a2a"><use href="#mark"/></svg></div>
+      <div class="controls"><span>00:02:10</span><div class="bar"><i></i></div><span>00:25:40</span></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,13 @@
+# environnement Python (se recrée avec pip)
+.venv/
+__pycache__/
+*.pyc
+
+# fichiers de test lourds (se régénèrent avec ffmpeg)
+test/*.mp4
+
+# builds et fichiers temporaires
+build/
+dist/
+*.log
+spike_out.png
