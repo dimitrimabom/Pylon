@@ -1,0 +1,10 @@
+Pylon - composants tiers livrés avec l'application
+
+* libVLC / libVLCcore et modules (VideoLAN) - GNU LGPL 2.1 ou ultérieure. Pylon utilise le moteur libVLC ;
+  il n'est ni affilié à VideoLAN ni dérivé de l'application VLC. https://www.videolan.org/
+  Les bibliothèques sont livrées comme fichiers séparés (dossier _internal\vlc) et peuvent être remplacées.
+* Qt 6 / PySide6 (The Qt Company) - GNU LGPL 3. https://www.qt.io/ - bibliothèques livrées comme fichiers séparés (dossier _internal\PySide6).
+* python-vlc - LGPL 2.1+.
+* Python - licence PSF.
+
+Le texte complet de ces licences est disponible sur les sites ci-dessus.

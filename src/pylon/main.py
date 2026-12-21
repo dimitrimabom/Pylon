@@ -4,8 +4,16 @@ Usage : python main.py [fichier_video] [--shot <fichier.png>] [--light]
   --shot  : capture la fenêtre après quelques secondes puis quitte (vérifications).
   --light : démarre en thème clair.
 """
+import os
 import sys
 from pathlib import Path
+
+# Version installée (PyInstaller) : libVLC et ses modules sont livrés dans le dossier de l'appli.
+if getattr(sys, "frozen", False):
+    _base = Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))
+    os.environ.setdefault("PYTHON_VLC_LIB_PATH", str(_base / "vlc" / "libvlc.dll"))
+    os.environ.setdefault("PYTHON_VLC_MODULE_PATH", str(_base / "vlc"))
+    os.environ.setdefault("VLC_PLUGIN_PATH", str(_base / "vlc" / "plugins"))
 
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterSingletonInstance, qmlRegisterType
@@ -29,7 +37,7 @@ def main() -> int:
     media = next((a for a in args if a not in skip), "")
 
     app = QGuiApplication(sys.argv)
-    qml_dir = Path(__file__).parent / "qml"
+    qml_dir = (Path(sys._MEIPASS) if getattr(sys, "frozen", False) else Path(__file__).parent) / "qml"
     qmlRegisterType(VideoItem, "Pylon", 1, 0, "VideoItem")
 
     library = Library()

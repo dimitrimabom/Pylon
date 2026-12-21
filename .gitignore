@@ -12,3 +12,7 @@ dist/
 *.log
 spike_out.png
 test/*.mkv
+packaging/dist/
+packaging/build/
+packaging/Output/
+packaging/build.log
