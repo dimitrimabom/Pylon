@@ -9,7 +9,7 @@ DEFAULTS = {
     "accent": "#38BDF8", "theme": "dark", "onboarded": False,
     "resume": "always", "autoplay": True, "speed": 1.0,
     "autohide": "fullscreen", "hideAfter": 2.5, "showNames": True,
-    "remember": True, "resumeMode": "ask", "startVolume": 1.0, "aspect": "", "hwdec": "any", "netCache": 1000, "subColor": "#FFFFFF", "subBold": False, "subSize": 16, "confirm": False, "updates": False,
+    "remember": True, "bar": ["audio", "subs", "settings", "queue"], "profiles": {}, "resumeMode": "ask", "startVolume": 1.0, "aspect": "", "hwdec": "any", "netCache": 1000, "subColor": "#FFFFFF", "subBold": False, "subSize": 16, "confirm": False, "updates": False,
 }
 
 

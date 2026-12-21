@@ -21,6 +21,23 @@ Item {
     signal subtitlesClicked
     signal settingsClicked
     signal queueClicked
+    signal speedClicked
+    signal pipClicked
+    signal fullscreenClicked
+    signal bookmarkClicked
+    property var barItems: ["audio", "subs", "settings", "queue"]
+    // boutons du groupe de droite : identifiant -> forme
+    readonly property var defs: ({
+        audio: { vw: 10, vh: 9, stroke: Glyphs.audio }, subs: { vw: 13, vh: 9, stroke: Glyphs.subtitles },
+        settings: { vw: 11, vh: 11, stroke: Glyphs.settings }, queue: { vw: 10, vh: 8, stroke: Glyphs.queue },
+        pip: { vw: 10, vh: 8, stroke: Glyphs.pip }, fullscreen: { vw: 9, vh: 9, stroke: Glyphs.fullscreen },
+        bookmark: { vw: 8, vh: 10, stroke: Glyphs.bookmark }, speed: { vw: 10, vh: 9, stroke: Glyphs.settings }
+    })
+    function fire(id) {
+        if (id === "audio") audioClicked(); else if (id === "subs") subtitlesClicked(); else if (id === "settings") settingsClicked()
+        else if (id === "queue") queueClicked(); else if (id === "pip") pipClicked(); else if (id === "fullscreen") fullscreenClicked()
+        else if (id === "bookmark") bookmarkClicked(); else if (id === "speed") speedClicked()
+    }
 
     implicitHeight: 32 * Theme.s
 
@@ -72,12 +89,16 @@ Item {
         Gap { g: 5 }
         VolumeWedge { value: root.volume; onMoved: (v) => root.volumeMoved(v) }
         Gap { g: 16 }
-        IconButton { vw: 10; vh: 9; strokePath: Glyphs.audio; onClicked: root.audioClicked() }
-        Gap { g: 13 }
-        IconButton { vw: 13; vh: 9; strokePath: Glyphs.subtitles; onClicked: root.subtitlesClicked() }
-        Gap { g: 13 }
-        IconButton { vw: 11; vh: 11; strokePath: Glyphs.settings; onClicked: root.settingsClicked() }
-        Gap { g: 18 }
-        IconButton { vw: 10; vh: 8; strokePath: Glyphs.queue; onClicked: root.queueClicked() }
+        RowLayout {
+            spacing: 14 * Theme.s
+            Repeater {
+                model: root.barItems
+                IconButton {
+                    readonly property var d: root.defs[modelData] || root.defs.queue
+                    vw: d.vw; vh: d.vh; strokePath: d.stroke
+                    onClicked: root.fire(modelData)
+                }
+            }
+        }
     }
 }

@@ -302,6 +302,11 @@ Window {
         onSubtitlesClicked: win.openSubMenu()
         onSettingsClicked: { win.showPanel = !win.showPanel; win.showQueue = false }
         onQueueClicked: { win.showQueue = !win.showQueue; win.showPanel = false }
+        onSpeedClicked: win.openSpeedMenu()
+        onPipClicked: win.togglePip()
+        onFullscreenClicked: titleBar.toggleFullscreen()
+        onBookmarkClicked: win.addBookmark()
+        barItems: Settings.data.bar
     }
 
 

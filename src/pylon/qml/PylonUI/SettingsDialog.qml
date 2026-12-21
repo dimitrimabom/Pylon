@@ -37,6 +37,8 @@ Rectangle {
         { id: "interface", label: "Interface", glyph: Glyphs.sidebar, ready: true },
         { id: "privacy", label: "Privacy", glyph: Glyphs.settings, ready: true },
         { id: "controls", label: "Controls", glyph: Glyphs.settings, ready: true },
+        { id: "customize", label: "Customize", glyph: Glyphs.settings, ready: true },
+        { id: "profiles", label: "Profiles", glyph: Glyphs.settings, ready: true },
         { group: "Media" },
         { id: "playback", label: "Playback", glyph: Glyphs.playFill, ready: true },
         { id: "video", label: "Video", glyph: Glyphs.videos, ready: true },
@@ -49,7 +51,7 @@ Rectangle {
         { id: "recording", label: "Recording", glyph: Glyphs.settings, ready: false },
         { id: "extensions", label: "Extensions", glyph: Glyphs.settings, ready: false }
     ]
-    readonly property var titles: ({ general: "Global Settings", interface: "Interface Settings", playback: "Playback Preferences", library: "Library Settings", privacy: "Privacy", controls: "Keyboard Shortcuts", video: "Video Settings", audio: "Audio Settings", network: "Network Settings", performance: "Performance", subtitles: "Subtitle Defaults" })
+    readonly property var titles: ({ general: "Global Settings", interface: "Interface Settings", playback: "Playback Preferences", library: "Library Settings", privacy: "Privacy", controls: "Keyboard Shortcuts", customize: "Customize the Control Bar", profiles: "Profiles", video: "Video Settings", audio: "Audio Settings", network: "Network Settings", performance: "Performance", subtitles: "Subtitle Defaults" })
 
     // lignes de chaque page : section / seg / accent / choice / slider
     readonly property var content: ({
@@ -160,7 +162,7 @@ Rectangle {
             x: 12 * Theme.s; y: 12 * Theme.s; width: parent.width - 24 * Theme.s; spacing: 0
 
             Repeater {
-                model: root.page === "library" ? [] : (inner.content[root.page] || [])
+                model: ["library", "customize", "profiles"].indexOf(root.page) >= 0 ? [] : (inner.content[root.page] || [])
                 Item {
                     width: col.width; height: modelData.sec ? 30 * Theme.s : 32 * Theme.s
                     Text { visible: !!modelData.sec; anchors.verticalCenter: parent.verticalCenter; text: modelData.sec || ""; color: "#dcdcdc"; font.pixelSize: Theme.textPx(9.4) }
@@ -254,6 +256,93 @@ Rectangle {
                             function setFrom(x) { var f = Math.max(0, Math.min(1, x / width)); Settings.set(sl.row.key, Math.round((sl.row.min + f * (sl.row.max - sl.row.min)) * 2) / 2) }
                             onPressed: (m) => setFrom(m.x)
                             onPositionChanged: (m) => setFrom(m.x)
+                        }
+                    }
+                }
+            }
+
+            // page Personnalisation : boutons de la barre (cocher, réordonner)
+            Item {
+                id: cust
+                visible: root.page === "customize"; width: col.width; height: visible ? 40 * Theme.s + 8 * 29 * Theme.s : 0
+                readonly property var all: [["audio", "Audio tracks"], ["subs", "Subtitles"], ["settings", "Side panel"], ["queue", "Queue"],
+                                            ["speed", "Playback speed"], ["pip", "Picture in picture"], ["fullscreen", "Fullscreen"], ["bookmark", "Add bookmark"]]
+                readonly property var bar: Settings.data.bar
+                function label(id) { for (var i = 0; i < all.length; i++) if (all[i][0] === id) return all[i][1]; return id }
+                // d'abord les boutons actifs (dans l'ordre), puis les autres
+                readonly property var order: { var o = bar.slice(); for (var i = 0; i < all.length; i++) if (o.indexOf(all[i][0]) < 0) o.push(all[i][0]); return o }
+                function toggle(id) { var b = bar.slice(), i = b.indexOf(id); if (i >= 0) b.splice(i, 1); else b.push(id); Settings.set("bar", b) }
+                function move(id, d) { var b = bar.slice(), i = b.indexOf(id), j = i + d; if (i < 0 || j < 0 || j >= b.length) return; b.splice(j, 0, b.splice(i, 1)[0]); Settings.set("bar", b) }
+                Text { text: "Buttons on the right of the control bar"; color: "#dcdcdc"; font.pixelSize: Theme.textPx(9.4) }
+                Column {
+                    y: 26 * Theme.s; width: parent.width; spacing: 2 * Theme.s
+                    Repeater {
+                        model: cust.order
+                        Rectangle {
+                            readonly property bool on: cust.bar.indexOf(modelData) >= 0
+                            width: parent.width; height: 27 * Theme.s; radius: 3 * Theme.s; color: "#0e0e0e"
+                            Rectangle { x: 8 * Theme.s; anchors.verticalCenter: parent.verticalCenter; width: 14 * Theme.s; height: width; radius: 3 * Theme.s
+                                        color: parent.on ? Theme.accent : "#262626"
+                                        Text { anchors.centerIn: parent; visible: parent.parent.on; text: "✓"; color: "#0b1620"; font.pixelSize: Theme.textPx(8) }
+                                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: cust.toggle(modelData) } }
+                            Text { x: 32 * Theme.s; anchors.verticalCenter: parent.verticalCenter; text: cust.label(modelData); color: parent.on ? "#d0d0d0" : "#6c6c6c"; font.pixelSize: Theme.textPx(8.2) }
+                            Row {
+                                visible: parent.on; anchors.right: parent.right; anchors.rightMargin: 8 * Theme.s; anchors.verticalCenter: parent.verticalCenter; spacing: 10 * Theme.s
+                                Text { text: "▲"; color: "#8f8f8f"; font.pixelSize: Theme.textPx(8.4); MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: cust.move(modelData, -1) } }
+                                Text { text: "▼"; color: "#8f8f8f"; font.pixelSize: Theme.textPx(8.4); MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: cust.move(modelData, 1) } }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // page Profils : préréglages intégrés + profils enregistrés
+            Item {
+                id: prof
+                visible: root.page === "profiles"; width: col.width; height: visible ? pcol.height + 40 * Theme.s : 0
+                readonly property var builtin: ({
+                    "Default": { bar: ["audio", "subs", "settings", "queue"], accent: "#38BDF8", theme: "dark", autohide: "fullscreen" },
+                    "Minimal": { bar: ["settings", "queue"], accent: "#38BDF8", theme: "dark", autohide: "always" },
+                    "Everything": { bar: ["audio", "subs", "settings", "queue", "speed", "pip", "fullscreen", "bookmark"], accent: "#38BDF8", theme: "dark", autohide: "never" }
+                })
+                readonly property var saved: Settings.data.profiles
+                function names() { return Object.keys(builtin).concat(Object.keys(saved)) }
+                function get(n) { return builtin[n] || saved[n] }
+                function apply(n) { var p = get(n); if (!p) return; for (var k in p) Settings.set(k, p[k]) }
+                function saveCurrent(n) {
+                    n = n.trim(); if (n === "" || builtin[n]) return
+                    var m = {}; for (var k in saved) m[k] = saved[k]
+                    m[n] = { bar: Settings.data.bar, accent: Settings.data.accent, theme: Settings.data.theme, autohide: Settings.data.autohide }
+                    Settings.set("profiles", m)
+                }
+                function remove(n) { var m = {}; for (var k in saved) if (k !== n) m[k] = saved[k]; Settings.set("profiles", m) }
+                Text { text: "Click a profile to apply it"; color: "#dcdcdc"; font.pixelSize: Theme.textPx(9.4) }
+                Column {
+                    id: pcol; y: 26 * Theme.s; width: parent.width; spacing: 3 * Theme.s
+                    Repeater {
+                        model: prof.names()
+                        Rectangle {
+                            width: pcol.width; height: 26 * Theme.s; radius: 3 * Theme.s; color: pma.containsMouse ? "#222" : "#0e0e0e"
+                            Text { x: 10 * Theme.s; anchors.verticalCenter: parent.verticalCenter; text: modelData; color: "#d0d0d0"; font.pixelSize: Theme.textPx(8.4) }
+                            Text { anchors.right: parent.right; anchors.rightMargin: 10 * Theme.s; anchors.verticalCenter: parent.verticalCenter
+                                   text: prof.builtin[modelData] ? "built-in" : "Delete"; color: prof.builtin[modelData] ? "#555" : "#8f8f8f"; font.pixelSize: Theme.textPx(8)
+                                   MouseArea { anchors.fill: parent; enabled: !prof.builtin[modelData]; cursorShape: Qt.PointingHandCursor; onClicked: prof.remove(modelData) } }
+                            MouseArea { id: pma; anchors.fill: parent; anchors.rightMargin: 60 * Theme.s; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: prof.apply(modelData) }
+                        }
+                    }
+                    Item { width: 1; height: 8 * Theme.s }
+                    Row {
+                        spacing: 6 * Theme.s
+                        Rectangle {
+                            width: pcol.width - 120 * Theme.s; height: 24 * Theme.s; radius: 3 * Theme.s; color: "#0e0e0e"; border.color: pname.activeFocus ? Theme.accent : "#1a1a1a"
+                            TextInput { id: pname; x: 8 * Theme.s; width: parent.width - 16 * Theme.s; anchors.verticalCenter: parent.verticalCenter; clip: true; color: "#d8d8d8"; font.pixelSize: Theme.textPx(8.2)
+                                        onAccepted: { prof.saveCurrent(text); text = "" }
+                                        Text { visible: !pname.text; text: "Name for the current setup"; color: "#555"; font: pname.font } }
+                        }
+                        Rectangle {
+                            width: 108 * Theme.s; height: 24 * Theme.s; radius: 3 * Theme.s; color: Theme.accent
+                            Text { anchors.centerIn: parent; text: "Save current"; color: "#0b1620"; font.pixelSize: Theme.textPx(8.2) }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { prof.saveCurrent(pname.text); pname.text = "" } }
                         }
                     }
                 }

@@ -46,4 +46,6 @@ QtObject {
     readonly property string playFill: "M5 3L13 8L5 13Z"
     // picture-in-picture, boîte 10 x 8
     readonly property string pip: "M1 0.5H9A0.5 0.5 0 0 1 9.5 1V7A0.5 0.5 0 0 1 9 7.5H1A0.5 0.5 0 0 1 0.5 7V1A0.5 0.5 0 0 1 1 0.5ZM5.5 4H8.5V6.5H5.5Z"
+    // signet, boîte 8 x 10
+    readonly property string bookmark: "M1 .5H7V9.2L4 6.8 1 9.2Z"
 }
