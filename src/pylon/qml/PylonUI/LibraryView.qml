@@ -7,6 +7,9 @@ Item {
     property string section: "home"      // home, videos, music, recent
     property string playingPath: ""
     property bool gridMode: true
+    property string sortKey: "name"
+    readonly property var sortNames: ({ name: "Name", modified: "Date modified", played: "Last played", size: "Size", unwatched: "Unwatched first" })
+    onSortKeyChanged: { browseModel.sortKey = sortKey; musicModel.sortKey = sortKey }
     signal openMedia(string path, var paths)
     signal addRequested
 
@@ -120,6 +123,17 @@ Item {
                     vw: 16; vh: 16; strokeWidth: 1.2
                     strokePath: Glyphs.add
                     onClicked: newPlaylist.open()
+                }
+                Rectangle {
+                    visible: root.section === "videos" || root.section === "music"
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: sortText.implicitWidth + 16 * Theme.s; height: 20 * Theme.s; radius: 4 * Theme.s
+                    color: sortMa.containsMouse ? Theme.popupHover : Theme.field
+                    Text { id: sortText; anchors.centerIn: parent; text: "Sort: " + root.sortNames[root.sortKey]; color: Theme.libBright; font.pixelSize: Theme.textPx(7.4) }
+                    MouseArea {
+                        id: sortMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        onClicked: { var k = ["name", "modified", "played", "size", "unwatched"]; root.sortKey = k[(k.indexOf(root.sortKey) + 1) % k.length] }
+                    }
                 }
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter

@@ -322,9 +322,11 @@ class EntryModel(QAbstractListModel):
     pathChanged = Signal()
     filterChanged = Signal()
     countChanged = Signal()
+    sortChanged = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self._sort = "name"
         self._mode = "browse"
         self._path = ""
         self._filter = ""
@@ -354,12 +356,27 @@ class EntryModel(QAbstractListModel):
         return {"name": r["name"], "path": r["path"], "kind": r["kind"],
                 "thumb": QUrl.fromLocalFile(thumb).toString() if thumb else "", "progress": min(1.0, prog)}
 
+    def _sorted(self, rows):
+        k = self._sort
+        if k == "modified":
+            return sorted(rows, key=lambda r: -r["mtime"])
+        if k == "size":
+            return sorted(rows, key=lambda r: -r["size"])
+        if k == "played":
+            return sorted(rows, key=lambda r: -r["last_played"])
+        if k == "unwatched":   # jamais lus d'abord, puis commencés, puis terminés
+            def rank(r):
+                done = r["duration"] > 0 and r["position"] / r["duration"] >= 0.95
+                return (2 if done else (1 if r["position"] > 0 else 0), r["name"].lower())
+            return sorted(rows, key=rank)
+        return sorted(rows, key=lambda r: r["name"].lower())
+
     def _build(self):
         lib = EntryModel.library
         rows = lib.rows if lib else []
         m, out = self._mode, []
         if m == "music":
-            out = [self._entry(r) for r in sorted((r for r in rows if r["kind"] == "audio"), key=lambda r: r["name"].lower())]
+            out = [self._entry(r) for r in self._sorted([r for r in rows if r["kind"] == "audio"])]
         elif m == "recent":
             out = [self._entry(r) for r in sorted((r for r in rows if r["last_played"] > 0), key=lambda r: -r["last_played"])[:100]]
         elif m == "continue":
@@ -398,7 +415,7 @@ class EntryModel(QAbstractListModel):
                         subs[first] = prefix + first
                 out = [{"name": n, "path": p, "kind": "folder", "thumb": "", "progress": 0.0}
                        for n, p in sorted(subs.items(), key=lambda kv: kv[0].lower())]
-                out += [self._entry(r) for r in sorted(files, key=lambda r: r["name"].lower())]
+                out += [self._entry(r) for r in self._sorted(files)]
         if self._filter:
             f = self._filter.lower()
             out = [e for e in out if f in e["name"].lower()]
@@ -475,6 +492,13 @@ class EntryModel(QAbstractListModel):
             self.filterChanged.emit()
             self.refresh()
 
+    def _set_sort(self, v):
+        if v != self._sort:
+            self._sort = v
+            self.sortChanged.emit()
+            self.refresh()
+
+    sortKey = Property(str, lambda self: self._sort, _set_sort, notify=sortChanged)
     mode = Property(str, lambda self: self._mode, _set_mode, notify=modeChanged)
     path = Property(str, lambda self: self._path, notify=pathChanged)
     filter = Property(str, lambda self: self._filter, _set_filter, notify=filterChanged)
