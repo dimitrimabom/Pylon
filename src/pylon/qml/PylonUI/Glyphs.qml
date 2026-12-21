@@ -28,4 +28,20 @@ QtObject {
     readonly property string subtitles: "M2 .5H11A1.5 1.5 0 0 1 12.5 2V7A1.5 1.5 0 0 1 11 8.5H2A1.5 1.5 0 0 1 .5 7V2A1.5 1.5 0 0 1 2 .5zM3 4h2M6.5 4H10M3 6h3M7.5 6H10"  // 13 x 9
     readonly property string settings: "M5.5 3.6a1.9 1.9 0 1 0 .001 0zM5.5 .5v1.8M5.5 8.7v1.8M.5 5.5h1.8M8.7 5.5h1.8M2 2l1.3 1.3M7.7 7.7L9 9M9 2L7.7 3.3M3.3 7.7L2 9"  // 11 x 11
     readonly property string queue: "M0 .5h10M0 4h10M0 7.5h6.5"                                                                         // 10 x 8
+
+    // bibliothèque (boîte 16 x 16, tracés)
+    readonly property string home: "M2 7.5L8 2.5L14 7.5M3.5 6.5V13.5H12.5V6.5M6.5 13.5V9.5H9.5V13.5"
+    readonly property string videos: "M2 3.5H14V12.5H2ZM6.5 6V10L10 8Z"
+    readonly property string music: "M6 11.5V3.5L12.5 2.5V10.5M6 11.5a1.8 1.8 0 1 1-3.6 0a1.8 1.8 0 0 1 3.6 0M12.5 10.5a1.8 1.8 0 1 1-3.6 0a1.8 1.8 0 0 1 3.6 0"
+    readonly property string network: "M7 8a1 1 0 1 0 2 0a1 1 0 1 0-2 0M4.8 5a4.5 4.5 0 0 0 0 6M11.2 5a4.5 4.5 0 0 1 0 6M2.8 3a7.5 7.5 0 0 0 0 10M13.2 3a7.5 7.5 0 0 1 0 10"
+    readonly property string playlists: "M2 4H12M2 8H9M2 12H7M11 9.5V13.5L14 11.5Z"
+    readonly property string recent: "M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.8V5.5H5.2M8 5V8.3L10 9.5"
+    readonly property string add: "M8 3V13M3 8H13"
+    readonly property string search: "M7 12a5 5 0 1 0 0-10a5 5 0 0 0 0 10ZM10.8 10.8L14 14"
+    readonly property string grid: "M2 2H7V7H2ZM9 2H14V7H9ZM2 9H7V14H2ZM9 9H14V14H9Z"
+    readonly property string list: "M2 3.5H3.5M5.5 3.5H14M2 8H3.5M5.5 8H14M2 12.5H3.5M5.5 12.5H14"
+    readonly property string back: "M13 8H3M7.5 3.5L3 8L7.5 12.5"
+    readonly property string forward: "M3 8H13M8.5 3.5L13 8L8.5 12.5"
+    readonly property string folderBig: "M2 4.5A1 1 0 0 1 3 3.5H6.5L8 5H13A1 1 0 0 1 14 6V12A1 1 0 0 1 13 13H3A1 1 0 0 1 2 12Z"
+    readonly property string playFill: "M5 3L13 8L5 13Z"
 }

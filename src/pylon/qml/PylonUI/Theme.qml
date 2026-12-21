@@ -28,6 +28,15 @@ QtObject {
     readonly property color popupBg: light ? "#cfcfcf" : "#232323"
     readonly property color popupBorder: light ? "#9a9a9a" : "#343434"
     readonly property color popupHover: light ? "#bdbdbd" : "#2e2e2e"
+    // bibliothèque (mesuré sur Player-3 : fond #0e0e0e, panneau latéral #191919, champ #151515)
+    readonly property color libBg: light ? "#c1c1c1" : "#0e0e0e"
+    readonly property color sideBg: light ? "#b4b4b4" : "#191919"
+    readonly property color field: light ? "#d4d4d4" : "#151515"
+    readonly property color libText: light ? "#2b2b2b" : "#8f8f8f"
+    readonly property color libBright: light ? "#000000" : "#d8d8d8"
+    readonly property color tileBg: light ? "#d0d0d0" : "#1e1e1e"
+    readonly property color musicBg: "#34423a"
+    readonly property color musicFg: "#1ed760"
     readonly property color watermark: "#3a3836"
     readonly property color accentText: "#1b1b1b"   // icône posée sur la pastille d'accent
 

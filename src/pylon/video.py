@@ -79,6 +79,7 @@ class Player(QObject):
         self._sub_delay = 0     # ms
         self._rate = 1.0
         self._title = ""
+        self._path = ""
         self._mp.audio_set_volume(self._volume)
         self._timer = QTimer(self)
         self._timer.setInterval(200)
@@ -115,6 +116,7 @@ class Player(QObject):
         if path.startswith("file:///"):
             path = path[8:] if len(path) > 9 and path[9] == ":" else path[7:]
         self._mp.set_media(self._instance.media_new(path))
+        self._path = path
         self._title = path.replace("\\", "/").rsplit("/", 1)[-1]
         self._has_media = True
         self._audio_delay = self._sub_delay = 0
@@ -262,6 +264,7 @@ class Player(QObject):
     duration = Property(float, _get_duration, notify=changed)
     volume = Property(float, _get_volume, notify=changed)
     hasMedia = Property(bool, lambda self: self._has_media, notify=changed)
+    path = Property(str, lambda self: self._path, notify=changed)
     title = Property(str, lambda self: self._title, notify=changed)
     audioDelay = Property(int, lambda self: self._audio_delay, notify=changed)
     subtitleDelay = Property(int, lambda self: self._sub_delay, notify=changed)

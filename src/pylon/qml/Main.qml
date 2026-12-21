@@ -13,8 +13,23 @@ Window {
     minimumHeight: 420
     visible: true
     color: Theme.windowBg
-    title: Player.hasMedia ? Player.title : "Pylon"
+    title: inPlayer && Player.hasMedia ? Player.title : "Pylon"
     flags: Qt.Window | Qt.FramelessWindowHint
+
+    // écran courant : « library » (parcourir) ou « player » (regarder)
+    property string screen: startInPlayer ? "player" : "library"
+    readonly property bool inPlayer: screen === "player"
+    function playMedia(path) {
+        Player.open(path)
+        screen = "player"
+        poke()
+    }
+    function showLibrary() {
+        if (Player.hasMedia) Library.saveProgress(Player.path, Player.position * Player.duration, Player.duration)
+        if (Player.playing) Player.toggle()
+        uiShown = true
+        screen = "library"
+    }
 
     // interface masquée : plein écran + lecture + souris immobile
     property bool uiShown: true
@@ -42,7 +57,7 @@ Window {
     Timer {
         id: hideTimer
         interval: 2500
-        onTriggered: if (win.fullscreen && Player.playing && !accentPopup.visible && !audioMenu.visible && !subMenu.visible && !speedMenu.visible) win.uiShown = false
+        onTriggered: if (win.inPlayer && win.fullscreen && Player.playing && !accentPopup.visible && !audioMenu.visible && !subMenu.visible && !speedMenu.visible) win.uiShown = false
     }
     Timer { id: holdTimer; interval: 600; onTriggered: win.held = -1 }
     onFullscreenChanged: poke()
@@ -57,15 +72,45 @@ Window {
         width: parent.width
         win: win
         title: win.title
+        libraryMode: !win.inPlayer
         visible: win.uiShown
         menuOpen: accentPopup.visible
         onMenuClicked: accentPopup.open()
-        onSidebarClicked: win.openFile()
+        onSidebarClicked: win.showLibrary()
+    }
+
+    LibraryView {
+        id: library
+        visible: !win.inPlayer
+        x: 0
+        y: titleBar.height
+        width: parent.width
+        height: parent.height - y
+        playingPath: Player.path
+        section: startSection
+        onOpenMedia: (path) => win.playMedia(path)
+        onAddRequested: folderDialog.open()
+        Component.onCompleted: if (startBrowse !== "") browseTo(startBrowse)
+    }
+
+    FolderDialog {
+        id: folderDialog
+        title: "Ajouter un dossier à la bibliothèque"
+        onAccepted: Library.addFolder(selectedFolder.toString())
+    }
+
+    // mémorise où l'on en est (pour « Continue Watching » et les barres sous les vignettes)
+    Timer {
+        interval: 3000
+        running: win.inPlayer && Player.hasMedia && Player.playing
+        repeat: true
+        onTriggered: Library.saveProgress(Player.path, Player.position * Player.duration, Player.duration)
     }
 
     // zone vidéo
     Rectangle {
         id: stage
+        visible: win.inPlayer
         x: 5 * Theme.s
         y: win.uiShown ? titleBar.height : 5 * Theme.s
         width: parent.width - 10 * Theme.s
@@ -117,7 +162,7 @@ Window {
 
     ControlBar {
         id: controlBar
-        visible: win.uiShown
+        visible: win.inPlayer && win.uiShown
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
@@ -213,7 +258,7 @@ Window {
     }
 
     // --- clavier ---
-    Shortcut { sequence: "Space"; onActivated: Player.toggle() }
+    Shortcut { sequence: "Space"; enabled: win.inPlayer; onActivated: Player.toggle() }
     Shortcut { sequence: "F"; onActivated: titleBar.toggleFullscreen() }
     Shortcut { sequence: "Escape"; enabled: win.fullscreen; onActivated: win.showNormal() }
     Shortcut { sequence: "Ctrl+O"; onActivated: win.openFile() }
@@ -228,12 +273,12 @@ Window {
         id: fileDialog
         title: "Ouvrir une vidéo"
         nameFilters: ["Vidéos et musique (*.mp4 *.mkv *.avi *.mov *.webm *.wmv *.flv *.m4v *.ts *.mp3 *.flac *.ogg *.wav *.m4a *.aac)", "Tous les fichiers (*)"]
-        onAccepted: Player.open(selectedFile.toString())
+        onAccepted: win.playMedia(selectedFile.toString())
     }
 
     DropArea {
         anchors.fill: parent
-        onDropped: (d) => { if (d.hasUrls) Player.open(d.urls[0].toString()) }
+        onDropped: (d) => { if (d.hasUrls) win.playMedia(d.urls[0].toString()) }
     }
 
     // outil de vérification : capture de la fenêtre (lancé avec --shot)

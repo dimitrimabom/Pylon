@@ -9,6 +9,7 @@ Item {
     property string title: "Pylon"
     property string folderName: "Videos"
     property bool menuOpen: false
+    property bool libraryMode: false      // bibliothèque : on masque panneau, dossier et fil d'Ariane
     signal menuClicked
     signal sidebarClicked
 
@@ -56,6 +57,7 @@ Item {
         onClicked: root.menuClicked()
     }
     IconButton {
+        visible: !root.libraryMode
         x: 54 * Theme.s
         anchors.verticalCenter: parent.verticalCenter
         vw: 10; vh: 9
@@ -63,18 +65,21 @@ Item {
         onClicked: root.sidebarClicked()
     }
     Rectangle {
+        visible: !root.libraryMode
         x: 74 * Theme.s
         anchors.verticalCenter: parent.verticalCenter
         width: Math.max(1, Theme.s); height: 11 * Theme.s
         color: Theme.divider
     }
     Icon {
+        visible: !root.libraryMode
         x: 84 * Theme.s
         anchors.verticalCenter: parent.verticalCenter
         vw: 11; vh: 9
         strokePath: Glyphs.folder
     }
     Text {
+        visible: !root.libraryMode
         x: 102 * Theme.s
         anchors.verticalCenter: parent.verticalCenter
         text: root.folderName

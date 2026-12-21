@@ -10,6 +10,7 @@ from pathlib import Path
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterSingletonInstance, qmlRegisterType
 
+from library import EntryModel, Library
 from video import Player, VideoItem
 
 
@@ -17,13 +18,22 @@ def main() -> int:
     args = sys.argv[1:]
     shot = args[args.index("--shot") + 1] if "--shot" in args else ""
     menu = args[args.index("--menu") + 1] if "--menu" in args else ""
-    skip = {shot, "--shot", "--light", "--menu", menu}
+    folder = args[args.index("--add-folder") + 1] if "--add-folder" in args else ""
+    section = args[args.index("--section") + 1] if "--section" in args else "home"
+    browse = args[args.index("--browse") + 1] if "--browse" in args else ""
+    skip = {shot, "--shot", "--light", "--menu", menu, "--add-folder", folder, "--section", section, "--browse", browse}
     media = next((a for a in args if a not in skip), "")
 
     app = QGuiApplication(sys.argv)
     qml_dir = Path(__file__).parent / "qml"
     qmlRegisterType(VideoItem, "Pylon", 1, 0, "VideoItem")
 
+    library = Library()
+    EntryModel.library = library
+    qmlRegisterType(EntryModel, "Pylon", 1, 0, "EntryModel")
+    qmlRegisterSingletonInstance(Library, "Pylon", 1, 0, "Library", library)
+    if folder:
+        library.addFolder(folder)
     player = Player()
     qmlRegisterSingletonInstance(Player, "Pylon", 1, 0, "Player", player)
     engine = QQmlApplicationEngine()
@@ -31,7 +41,10 @@ def main() -> int:
     ctx = engine.rootContext()
     ctx.setContextProperty("shotPath", shot)  # vide = pas de capture
     ctx.setContextProperty("openMenu", menu)  # test : ouvre un menu (audio, subs, speed)
-    ctx.setContextProperty("shotDelay", 5000 if media else 1500)
+    ctx.setContextProperty("startInPlayer", bool(media))
+    ctx.setContextProperty("startSection", section)
+    ctx.setContextProperty("startBrowse", browse)
+    ctx.setContextProperty("shotDelay", 5000 if (media or folder) else 1500)
     engine.load(str(qml_dir / "Main.qml"))
     if not engine.rootObjects():
         print("ERREUR: Main.qml n'a pas pu être chargé", file=sys.stderr)
