@@ -316,6 +316,13 @@ class Library(QObject):
             return 0.0
         return float(r[0])
 
+    @Slot()
+    def clearHistory(self):
+        with self._lock:
+            self._db.execute("UPDATE media SET position=0, last_played=0")
+            self._db.commit()
+        self.refreshSoon()
+
     # --- épingles ---
     @Slot(str)
     def togglePin(self, path):

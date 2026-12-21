@@ -297,6 +297,12 @@ class Player(QObject):
         self._mp.audio_set_volume(self._volume)
         self.changed.emit()
 
+    @Slot(str)
+    def setAspect(self, ratio):
+        """Format d'image forcé (« 16:9 », « 4:3 »…) ; chaîne vide = celui de la vidéo."""
+        if not self._closed:
+            self._mp.video_set_aspect_ratio(ratio or None)
+
     @Slot()
     def toggleMute(self):
         if self._closed:

@@ -47,11 +47,14 @@ def main() -> int:
               f"--freetype-rel-fontsize={d['subSize']}"]
     if d["subBold"]:
         args_v.append("--freetype-bold")
+    args_v.append("--avcodec-hw=" + ("none" if d["hwdec"] == "none" else "any"))
+    args_v.append(f"--network-caching={int(d['netCache'])}")
     Player.style_args = args_v
     qmlRegisterSingletonInstance(Settings, "Pylon", 1, 0, "Settings", settings)
     if "--light" in args:
         settings.set("theme", "light")
     player = Player()
+    player.setVolume(float(d["startVolume"]))
     qmlRegisterSingletonInstance(Player, "Pylon", 1, 0, "Player", player)
     engine = QQmlApplicationEngine()
     engine.addImportPath(str(qml_dir))

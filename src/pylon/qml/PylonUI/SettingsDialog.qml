@@ -24,21 +24,21 @@ Rectangle {
         { group: "App" },
         { id: "general", label: "General", glyph: Glyphs.settings, ready: true },
         { id: "interface", label: "Interface", glyph: Glyphs.sidebar, ready: true },
-        { id: "privacy", label: "Privacy", glyph: Glyphs.settings, ready: false },
-        { id: "controls", label: "Controls", glyph: Glyphs.settings, ready: false },
+        { id: "privacy", label: "Privacy", glyph: Glyphs.settings, ready: true },
+        { id: "controls", label: "Controls", glyph: Glyphs.settings, ready: true },
         { group: "Media" },
         { id: "playback", label: "Playback", glyph: Glyphs.playFill, ready: true },
-        { id: "video", label: "Video", glyph: Glyphs.videos, ready: false },
-        { id: "audio", label: "Audio", glyph: Glyphs.audio, ready: false },
+        { id: "video", label: "Video", glyph: Glyphs.videos, ready: true },
+        { id: "audio", label: "Audio", glyph: Glyphs.audio, ready: true },
         { id: "subtitles", label: "Subtitles", glyph: Glyphs.subtitles, ready: true },
         { id: "library", label: "Library", glyph: Glyphs.folderBig, ready: true },
         { group: "System" },
-        { id: "network", label: "Network", glyph: Glyphs.network, ready: false },
-        { id: "performance", label: "Performance", glyph: Glyphs.settings, ready: false },
+        { id: "network", label: "Network", glyph: Glyphs.network, ready: true },
+        { id: "performance", label: "Performance", glyph: Glyphs.settings, ready: true },
         { id: "recording", label: "Recording", glyph: Glyphs.settings, ready: false },
         { id: "extensions", label: "Extensions", glyph: Glyphs.settings, ready: false }
     ]
-    readonly property var titles: ({ general: "Global Settings", interface: "Interface Settings", playback: "Playback Preferences", library: "Library Settings", subtitles: "Subtitle Defaults" })
+    readonly property var titles: ({ general: "Global Settings", interface: "Interface Settings", playback: "Playback Preferences", library: "Library Settings", privacy: "Privacy", controls: "Keyboard Shortcuts", video: "Video Settings", audio: "Audio Settings", network: "Network Settings", performance: "Performance", subtitles: "Subtitle Defaults" })
 
     // lignes de chaque page : section / seg / accent / choice / slider
     readonly property var content: ({
@@ -58,8 +58,45 @@ Rectangle {
             { label: "Font size", type: "choice", key: "subSize", opts: [[20, "Small"], [16, "Normal"], [12, "Large"], [9, "Larger"]] },
             { label: "Bold", type: "toggle", key: "subBold" }
         ],
+        privacy: [
+            { sec: "History" },
+            { label: "Remember playback position", type: "toggle", key: "remember" },
+            { label: "Clear watch history", type: "button", text: "Clear" }
+        ],
+        controls: [
+            { sec: "Playback" },
+            { label: "Play / pause", type: "info", text: "Space" },
+            { label: "Seek back / forward 5 s", type: "info", text: "← / →" },
+            { label: "Volume up / down", type: "info", text: "↑ / ↓" },
+            { label: "Mute", type: "info", text: "M" },
+            { label: "Fullscreen", type: "info", text: "F   (Esc to leave)" },
+            { sec: "Windows and panels" },
+            { label: "Open a file", type: "info", text: "Ctrl+O" },
+            { label: "Open a stream or playlist", type: "info", text: "Ctrl+U" },
+            { label: "Queue", type: "info", text: "Q" },
+            { label: "Add a bookmark", type: "info", text: "Ctrl+B" },
+            { label: "Light / dark theme", type: "info", text: "L" }
+        ],
+        video: [
+            { sec: "Picture" },
+            { label: "Aspect ratio", type: "choice", key: "aspect", opts: [["", "Original"], ["16:9", "16:9"], ["4:3", "4:3"], ["1:1", "1:1"], ["21:9", "21:9"]] }
+        ],
+        audio: [
+            { sec: "Volume" },
+            { label: "Volume at startup", type: "choice", key: "startVolume", opts: [[0.25, "25 %"], [0.5, "50 %"], [0.75, "75 %"], [1.0, "100 %"]] }
+        ],
+        network: [
+            { sec: "Streaming (applies at next launch)" },
+            { label: "Network buffer", type: "choice", key: "netCache", opts: [[500, "0.5 s"], [1000, "1 s"], [3000, "3 s"], [5000, "5 s"]] }
+        ],
+        performance: [
+            { sec: "Decoding (applies at next launch)" },
+            { label: "Hardware decoding", type: "choice", key: "hwdec", opts: [["any", "Automatic"], ["none", "Off (software)"]] }
+        ],
         playback: [
             { sec: "Startup" },
+            { label: "Start playing automatically", type: "toggle", key: "autoplay" },
+            { label: "Resume where you left off", type: "choice", key: "resumeMode", opts: [["ask", "Ask me"], ["always", "Automatically"], ["never", "Never"]] },
             { label: "Default playback speed", type: "choice", key: "speed", opts: [[0.5, "0.5×"], [0.75, "0.75×"], [1.0, "1×"], [1.25, "1.25×"], [1.5, "1.5×"], [2.0, "2×"]] }
         ]
     })
@@ -157,6 +194,19 @@ Rectangle {
                         Text { x: 8 * Theme.s; anchors.verticalCenter: parent.verticalCenter; text: "ON"; visible: tg.on; color: Theme.accent; font.pixelSize: Theme.textPx(7.4) }
                         Text { anchors.right: parent.right; anchors.rightMargin: 8 * Theme.s; anchors.verticalCenter: parent.verticalCenter; text: "OFF"; visible: !tg.on; color: "#777"; font.pixelSize: Theme.textPx(7.4) }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Settings.set(tg.row.key, !tg.on) }
+                    }
+                    // texte d'information (raccourcis)
+                    Text { visible: modelData.type === "info"; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                           text: modelData.text || ""; color: Theme.accent; font.pixelSize: Theme.textPx(8.2) }
+                    // bouton
+                    Rectangle {
+                        id: btn
+                        readonly property var row: modelData
+                        visible: modelData.type === "button"; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                        width: 90 * Theme.s; height: 22 * Theme.s; radius: 3 * Theme.s; color: bma.containsMouse ? "#2a2a2a" : "#0e0e0e"; border.color: "#1a1a1a"
+                        Text { anchors.centerIn: parent; text: btn.visible ? (btn.done ? "Done" : btn.row.text) : ""; color: "#c8c8c8"; font.pixelSize: Theme.textPx(8.2) }
+                        property bool done: false
+                        MouseArea { id: bma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Library.clearHistory(); btn.done = true } }
                     }
                     // liste (clic = valeur suivante)
                     Rectangle {

@@ -21,17 +21,21 @@ Window {
     readonly property bool inPlayer: screen === "player"
     function playMedia(path, paths) {
         resumeAt = Library.savedPosition(path)
-        if (resumeAt > 0) resumeTimer.restart()
+        if (Settings.data.resumeMode !== "ask" || !Settings.data.remember) { if (Settings.data.resumeMode === "never" || !Settings.data.remember) resumeAt = 0 }
+        if (resumeAt > 0 && Settings.data.resumeMode === "ask") resumeTimer.restart()
         var low = String(path).toLowerCase()
         if (low.endsWith(".m3u") || low.endsWith(".m3u8")) { if (Player.loadM3u(path) > 0) { screen = "player"; poke() } return }
         if (paths && paths.length > 0 && paths.indexOf(path) >= 0) Player.playQueue(paths, paths.indexOf(path))
         else Player.open(path)
         if (Settings.data.speed !== 1.0) Player.setRate(Settings.data.speed)
+        Player.setAspect(Settings.data.aspect)
+        if (resumeAt > 0 && Settings.data.resumeMode === "always") autoResume.restart()
+        if (!Settings.data.autoplay) autoPause.restart()
         screen = "player"
         poke()
     }
     function showLibrary() {
-        if (Player.hasMedia) Library.saveProgress(Player.path, Player.position * Player.duration, Player.duration)
+        if (Player.hasMedia && Settings.data.remember) Library.saveProgress(Player.path, Player.position * Player.duration, Player.duration)
         uiShown = true
         screen = "library"
     }
@@ -101,6 +105,9 @@ Window {
     function removeBookmark(id) { Library.removeBookmark(id); reloadMarks() }
     readonly property string curPath: Player.path
     onCurPathChanged: reloadMarks()
+    Timer { id: autoResume; interval: 700; onTriggered: { if (win.resumeAt > 0 && Player.duration > 0) Player.seek(win.resumeAt / Player.duration); win.resumeAt = 0 } }
+    Timer { id: autoPause; interval: 500; onTriggered: if (Player.playing) Player.toggle() }
+    Connections { target: Settings; function onChanged() { Player.setAspect(Settings.data.aspect) } }
     Timer { id: resumeTimer; interval: 9000; onTriggered: win.resumeAt = 0 }
     property bool showQueue: startPanel === "queue"
     property bool showPanel: startPanel !== "" && startPanel !== "queue"
@@ -168,7 +175,7 @@ Window {
         interval: 3000
         running: win.inPlayer && Player.hasMedia && Player.playing
         repeat: true
-        onTriggered: Library.saveProgress(Player.path, Player.position * Player.duration, Player.duration)
+        onTriggered: if (Settings.data.remember) Library.saveProgress(Player.path, Player.position * Player.duration, Player.duration)
     }
 
     // zone vidéo
