@@ -1,0 +1,10 @@
+module PylonUI
+singleton Theme 1.0 Theme.qml
+singleton Glyphs 1.0 Glyphs.qml
+Icon 1.0 Icon.qml
+IconButton 1.0 IconButton.qml
+PlayButton 1.0 PlayButton.qml
+SeekBar 1.0 SeekBar.qml
+VolumeWedge 1.0 VolumeWedge.qml
+TitleBar 1.0 TitleBar.qml
+ControlBar 1.0 ControlBar.qml
