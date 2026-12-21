@@ -85,3 +85,59 @@ Les durées sont des estimations grossières, en « sessions de travail » avec 
 - Rendu vidéo libVLC dans QML (phase 1) : conditionne toute la suite.
 - Sous-titres interactifs : libVLC ne fournit pas le texte, il faut le lire nous-mêmes.
 - macOS : impossible à valider sans Mac.
+
+---
+
+## Expérience cible (d'après la vidéo du designer) — état au point 7
+
+Fait ✅ · Partiel 🟡 · À faire ⬜
+
+### Principes de design
+- ⬜ Deux jeux d'icônes : **décoratives** bicolores (gris + accent) pour les menus où l'icône n'est pas cliquable, **monochromes** partout ailleurs (image fournie). Aujourd'hui : monochrome seulement.
+- ✅ Rectangulaire mais adouci, couleur d'accent choisissable.
+
+### Lecteur
+- ✅ Play au centre-gauche, précédent/suivant autour, barre de progression épaisse en bas, volume en « cône ».
+- 🟡 Barre du haut (menu, titre, boutons de fenêtre) : OK ; manque plein écran + **picture-in-picture** en haut.
+- ⬜ Plein écran : barres haut ET bas, qui n'apparaissent qu'au survol des bords.
+- ⬜ Vignette de prévisualisation au survol de la barre de progression.
+- ⬜ Bouton « Continuer ? » près des contrôles centraux (pas loin dans un coin).
+- ⬜ Icône **file d'attente** (Q) : glisser-déposer de fichiers dedans ; menu « … » unique (options média) ; clic droit nettoyé + « masquer l'interface ».
+- 🟡 Icône sous-titres (liste des pistes) et icône audio (pistes + sortie casque/haut-parleurs) : pistes OK, sortie audio ⬜, onglet pistes vidéo ⬜.
+- ⬜ Mini-lecteur dans la bibliothèque ✅ (fait) ; **bibliothèque compacte à côté de la vidéo** (icône panneau latéral) ⬜.
+
+### Panneau latéral droit du lecteur (4 onglets) — le gros morceau manquant
+- ⬜ **Sous-titres** : 3 réglages de décalage en curseurs, **frise temporelle des sous-titres**, police / taille / contour / position en direct, mode « relatif / précis », **préréglages par série**, piste ou langue par défaut.
+- ⬜ **Audio** : décalage, piste par défaut, égaliseur avec préréglages (aperçu).
+- ⬜ **Vidéo** : filtres avec aperçu (retourner, pivoter, zoom, HDR, résolution, format d'image).
+- ⬜ **Lecture** : vitesse, lecture inversée, minuteur de veille, afficher frise / forme d'onde sur la barre, métadonnées.
+- ⬜ **Signets** et chapitres (Ctrl+B) ; message à l'écran qui affiche aussi le raccourci pressé.
+
+### Sous-titres (fichiers)
+- ✅ Association dossier / vidéo ↔ .srt, enregistrée. 🟡 « À ce fichier / ce dossier / cette playlist » (seul le dossier) ; ⬜ source OpenSubtitles.
+
+### Bibliothèque
+- ✅ Accueil, Vidéos, Musique, Récents, Playlists (création, ajout).
+- ⬜ Épingler des playlists / dossiers dans la barre latérale ; « Frequently Visited Folders ».
+- ⬜ Tri (dont « non vus / vus d'abord »), modes grille / liste / détail, barre d'adresse cliquable ; menu « … » (ajouter fichier/dossier).
+- ⬜ Musique : onglets chansons / albums / artistes / genres, grande pochette, barre en forme d'onde.
+- ⬜ **Réseau** : flux enregistrés, ajout d'une URL (liste M3U = playlist automatique) ; boîtes de dialogue séparées : ouvrir fichier / dossier / flux réseau / périphérique de capture / presse-papiers / récents / convertir / diffuser vers un autre appareil.
+
+### Réglages
+- ✅ 4 pages actives sur 13. ⬜ Les 9 autres (Privacy, Controls, Video, Audio, Playback complet, Network, Performance, Recording, Extensions), icône ⓘ d'aide sur chaque option, listes en mots (pas de chiffres), page **raccourcis clavier** à part.
+
+### Personnalisation
+- ⬜ Écran où l'on glisse les boutons du lecteur (ajouter / retirer / déplacer), disposition alternative, **profils**.
+
+### Premier lancement
+- ✅ Bienvenue + thème/couleur + raccourcis.
+
+### Ordre proposé (valeur pour l'utilisateur d'abord)
+7b. Panneau latéral droit : onglet Sous-titres (décalage en curseurs + frise + style en direct) puis Audio / Lecture.
+7c. Barres haut/bas au survol en plein écran, PiP, vignette de survol, « Continuer ? », signets.
+8. File d'attente (Q) glisser-déposer + bibliothèque compacte à côté de la vidéo.
+9. Réseau + boîtes de dialogue « Ouvrir… ».
+10. Bibliothèque : tri, vues, épinglés, musique par albums/artistes.
+11. Réglages complets + raccourcis.
+12. Personnalisation + profils.
+13. Qualité, puis installateur Windows, macOS (GitHub), publication.
