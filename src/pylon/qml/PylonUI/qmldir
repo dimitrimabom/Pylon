@@ -15,3 +15,5 @@ MediaTile 1.0 MediaTile.qml
 LibraryView 1.0 LibraryView.qml
 MiniPlayer 1.0 MiniPlayer.qml
 NewPlaylistDialog 1.0 NewPlaylistDialog.qml
+Onboarding 1.0 Onboarding.qml
+SettingsDialog 1.0 SettingsDialog.qml

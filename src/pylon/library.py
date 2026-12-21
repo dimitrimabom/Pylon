@@ -81,6 +81,10 @@ class Library(QObject):
         self.changed.emit()
         self.rescan()
 
+    @Slot(result="QVariantList")
+    def folders(self):
+        return list(self.roots)
+
     @Slot(str)
     def removeFolder(self, path):
         p = to_path(path)

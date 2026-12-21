@@ -22,6 +22,7 @@ Window {
     function playMedia(path, paths) {
         if (paths && paths.length > 0 && paths.indexOf(path) >= 0) Player.playQueue(paths, paths.indexOf(path))
         else Player.open(path)
+        if (Settings.data.speed !== 1.0) Player.setRate(Settings.data.speed)
         screen = "player"
         poke()
     }
@@ -54,10 +55,19 @@ Window {
     }
     function openFile() { fileDialog.open() }
 
+    // réglages -> thème
+    readonly property bool sysDark: Qt.styleHints.colorScheme !== Qt.Light
+    Binding { target: Theme; property: "accent"; value: Settings.data.accent }
+    Binding { target: Theme; property: "light"
+              value: Settings.data.theme === "light" || (Settings.data.theme === "system" && !win.sysDark) }
+    property bool showSettings: startSettings !== ""
+    property bool showOnboarding: forceOnboarding >= 0 || (!Settings.data.onboarded && !startInPlayer && startSection === "home" && shotPath === "")
+
+
     Timer {
         id: hideTimer
-        interval: 2500
-        onTriggered: if (win.inPlayer && win.fullscreen && Player.playing && !accentPopup.visible && !audioMenu.visible && !subMenu.visible && !speedMenu.visible) win.uiShown = false
+        interval: Settings.data.hideAfter * 1000
+        onTriggered: if (win.inPlayer && (win.fullscreen || Settings.data.autohide === "always") && Settings.data.autohide !== "never" && Player.playing && !accentPopup.visible && !audioMenu.visible && !subMenu.visible && !speedMenu.visible) win.uiShown = false
     }
     Timer { id: holdTimer; interval: 600; onTriggered: win.held = -1 }
     onFullscreenChanged: poke()
@@ -294,7 +304,7 @@ Window {
     Shortcut { sequence: "Up"; onActivated: Player.setVolume(Math.min(1, Player.volume + 0.05)) }
     Shortcut { sequence: "Down"; onActivated: Player.setVolume(Math.max(0, Player.volume - 0.05)) }
     Shortcut { sequence: "M"; onActivated: Player.toggleMute() }
-    Shortcut { sequence: "L"; onActivated: Theme.light = !Theme.light }
+    Shortcut { sequence: "L"; onActivated: Settings.set("theme", Theme.light ? "dark" : "light") }
 
     FileDialog {
         id: fileDialog
@@ -351,7 +361,7 @@ Window {
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: Theme.accent = modelData.value
+                            onClicked: Settings.set("accent", modelData.value.toString())
                         }
                     }
                 }
@@ -360,13 +370,19 @@ Window {
                 text: Theme.light ? "Thème : clair (L)" : "Thème : sombre (L)"
                 color: "#999999"
                 font.pixelSize: Theme.textPx(7.6)
-                MouseArea { anchors.fill: parent; onClicked: Theme.light = !Theme.light }
+                MouseArea { anchors.fill: parent; onClicked: Settings.set("theme", Theme.light ? "dark" : "light") }
             }
             Text {
                 text: "Ouvrir un fichier… (Ctrl+O)"
                 color: "#999999"
                 font.pixelSize: Theme.textPx(7.6)
                 MouseArea { anchors.fill: parent; onClicked: { accentPopup.close(); win.openFile() } }
+            }
+            Text {
+                text: "Réglages…"
+                color: "#999999"
+                font.pixelSize: Theme.textPx(7.6)
+                MouseArea { anchors.fill: parent; onClicked: { accentPopup.close(); win.showSettings = true } }
             }
         }
     }
@@ -386,4 +402,20 @@ Window {
     ResizeEdge { edges: Qt.RightEdge | Qt.BottomEdge; x: parent.width - 6; y: parent.height - 6; width: 6; height: 6; cursorShape: Qt.SizeFDiagCursor }
     ResizeEdge { edges: Qt.RightEdge | Qt.TopEdge; x: parent.width - 6; y: 0; width: 6; height: 6; cursorShape: Qt.SizeBDiagCursor }
     ResizeEdge { edges: Qt.LeftEdge | Qt.BottomEdge; x: 0; y: parent.height - 6; width: 6; height: 6; cursorShape: Qt.SizeBDiagCursor }
+
+    Onboarding {
+        id: onboarding
+        anchors.fill: parent
+        anchors.topMargin: titleBar.height
+        visible: win.showOnboarding
+        step: forceOnboarding > 0 ? forceOnboarding : 0
+        onFinished: win.showOnboarding = false
+    }
+    SettingsDialog {
+        id: settingsDialog
+        anchors.fill: parent
+        visible: win.showSettings
+        page: startSettings !== "" ? startSettings : "general"
+        onClosed: win.showSettings = false
+    }
 }

@@ -11,6 +11,7 @@ from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterSingletonInstance, qmlRegisterType
 
 from library import EntryModel, Library
+from settings import Settings
 from video import Player, VideoItem
 
 
@@ -21,7 +22,9 @@ def main() -> int:
     folder = args[args.index("--add-folder") + 1] if "--add-folder" in args else ""
     section = args[args.index("--section") + 1] if "--section" in args else "home"
     browse = args[args.index("--browse") + 1] if "--browse" in args else ""
-    skip = {shot, "--shot", "--light", "--menu", menu, "--add-folder", folder, "--section", section, "--browse", browse, "--library", "--playlist-test"}
+    ob = args[args.index("--onboarding") + 1] if "--onboarding" in args else ""
+    st = args[args.index("--settings") + 1] if "--settings" in args else ""
+    skip = {ob, st, shot, "--shot", "--light", "--menu", menu, "--add-folder", folder, "--section", section, "--browse", browse, "--library", "--playlist-test", "--onboarding", "--settings", "--light"}
     media = next((a for a in args if a not in skip), "")
 
     app = QGuiApplication(sys.argv)
@@ -36,6 +39,10 @@ def main() -> int:
         library.addFolder(folder)
     if "--playlist-test" in args:
         library.createPlaylist("Favoris", [r["path"] for r in library.rows[:3]])
+    settings = Settings()
+    qmlRegisterSingletonInstance(Settings, "Pylon", 1, 0, "Settings", settings)
+    if "--light" in args:
+        settings.set("theme", "light")
     player = Player()
     qmlRegisterSingletonInstance(Player, "Pylon", 1, 0, "Player", player)
     engine = QQmlApplicationEngine()
@@ -45,6 +52,8 @@ def main() -> int:
     ctx.setContextProperty("openMenu", menu)  # test : ouvre un menu (audio, subs, speed)
     ctx.setContextProperty("startInPlayer", bool(media) and "--library" not in args)
     ctx.setContextProperty("startSection", section)
+    ctx.setContextProperty("forceOnboarding", int(args[args.index("--onboarding") + 1]) if "--onboarding" in args else -1)
+    ctx.setContextProperty("startSettings", args[args.index("--settings") + 1] if "--settings" in args else "")
     ctx.setContextProperty("startBrowse", browse)
     ctx.setContextProperty("shotDelay", 5000 if (media or folder) else 1500)
     engine.load(str(qml_dir / "Main.qml"))
@@ -55,8 +64,6 @@ def main() -> int:
     window = engine.rootObjects()[0]
     player.attach(window.findChild(VideoItem, "video"))
     app.aboutToQuit.connect(player.shutdown)
-    if "--light" in args:
-        engine.singletonInstance("PylonUI", "Theme").setProperty("light", True)
     if media:
         player.open(media)
     return app.exec()
