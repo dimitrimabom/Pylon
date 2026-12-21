@@ -1,0 +1,183 @@
+"""Lecture vidéo : libVLC décode, l'image est dessinée dans un élément QML (VideoItem).
+
+Les rappels ctypes doivent rester référencés tant que le lecteur existe.
+"""
+import ctypes
+
+import vlc
+from PySide6.QtCore import Property, QObject, QRectF, QTimer, Qt, Signal, Slot
+from PySide6.QtGui import QColor, QImage, QPainter
+from PySide6.QtQuick import QQuickPaintedItem
+
+# même signature que libVLC, mais avec un pointeur d'écriture pour la chroma
+_FormatCb = ctypes.CFUNCTYPE(
+    ctypes.c_uint, ctypes.POINTER(ctypes.c_void_p), ctypes.POINTER(ctypes.c_char),
+    ctypes.POINTER(ctypes.c_uint), ctypes.POINTER(ctypes.c_uint),
+    ctypes.POINTER(ctypes.c_uint), ctypes.POINTER(ctypes.c_uint))
+
+
+class VideoItem(QQuickPaintedItem):
+    """Dessine la dernière image décodée, centrée, en gardant le rapport largeur/hauteur."""
+
+    frameReady = Signal()
+    hasVideoChanged = Signal()
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._buf = None
+        self._w = self._h = 0
+        self._frame = None
+        self.frames = 0
+        self.frameReady.connect(self.update)
+
+    # --- appelés depuis le fil de libVLC ---
+    def setup(self, w, h):
+        self._w, self._h = w, h
+        self._buf = (ctypes.c_ubyte * (w * h * 4))()
+
+    def lock(self, opaque, planes):
+        planes[0] = ctypes.cast(self._buf, ctypes.c_void_p)
+
+    def display(self, opaque, picture):
+        # RV32 = octets B,G,R,A -> Format_RGB32 (little-endian)
+        self._frame = QImage(self._buf, self._w, self._h, self._w * 4, QImage.Format_RGB32).copy()
+        self.frames += 1
+        self.frameReady.emit()
+
+    def clear(self):
+        self._frame = None
+        self.update()
+
+    def paint(self, painter: QPainter):
+        w, h = self.width(), self.height()
+        painter.fillRect(QRectF(0, 0, w, h), QColor("#000000"))
+        f = self._frame
+        if f is None or f.width() == 0:
+            return
+        s = min(w / f.width(), h / f.height())
+        tw, th = f.width() * s, f.height() * s
+        painter.setRenderHint(QPainter.SmoothPixmapTransform, True)
+        painter.drawImage(QRectF((w - tw) / 2, (h - th) / 2, tw, th), f)
+
+
+class Player(QObject):
+    """Lecteur exposé à QML : état, position, volume, ouverture de fichier."""
+
+    changed = Signal()
+
+    def __init__(self):
+        super().__init__()
+        self._instance = vlc.Instance("--no-xlib", "--quiet")
+        self._mp = self._instance.media_player_new()
+        self._item = None
+        self._refs = []
+        self._volume = 70
+        self._muted = False
+        self._has_media = False
+        self._title = ""
+        self._mp.audio_set_volume(self._volume)
+        self._timer = QTimer(self)
+        self._timer.setInterval(200)
+        self._timer.timeout.connect(self.changed)
+        self._timer.start()
+
+    # --- branchement de l'élément vidéo ---
+    def attach(self, item: VideoItem):
+        self._item = item
+
+        def fmt(opaque, chroma, width, height, pitches, lines):
+            ctypes.memmove(ctypes.cast(chroma, ctypes.c_void_p).value, b"RV32", 4)
+            w, h = width[0], height[0]
+            pitches[0] = w * 4
+            lines[0] = h
+            item.setup(w, h)
+            return 1
+
+        fmt_cb = _FormatCb(fmt)
+        fmt_vlc = vlc.CallbackDecorators.VideoFormatCb(ctypes.cast(fmt_cb, ctypes.c_void_p).value)
+        lock_cb = vlc.CallbackDecorators.VideoLockCb(item.lock)
+        unlock_cb = vlc.CallbackDecorators.VideoUnlockCb(lambda o, p, pl: None)
+        display_cb = vlc.CallbackDecorators.VideoDisplayCb(item.display)
+        cleanup_cb = vlc.CallbackDecorators.VideoCleanupCb(lambda o: None)
+        self._refs = [fmt_cb, fmt_vlc, lock_cb, unlock_cb, display_cb, cleanup_cb]
+        self._mp.video_set_callbacks(lock_cb, unlock_cb, display_cb, None)
+        self._mp.video_set_format_callbacks(fmt_vlc, cleanup_cb)
+
+    # --- actions ---
+    @Slot(str)
+    def open(self, path):
+        if path.startswith("file:///"):
+            path = path[8:] if len(path) > 9 and path[9] == ":" else path[7:]
+        self._mp.set_media(self._instance.media_new(path))
+        self._title = path.replace("\\", "/").rsplit("/", 1)[-1]
+        self._has_media = True
+        self._mp.play()
+        self._mp.audio_set_volume(0 if self._muted else self._volume)
+        self.changed.emit()
+
+    @Slot()
+    def toggle(self):
+        if not self._has_media:
+            return
+        if self._mp.get_state() == vlc.State.Ended:
+            self._mp.stop()
+            self._mp.play()
+        else:
+            self._mp.pause()
+        self.changed.emit()
+
+    @Slot(float)
+    def seek(self, fraction):
+        if self._has_media:
+            if self._mp.get_state() in (vlc.State.Ended, vlc.State.Stopped):
+                self._mp.play()
+            self._mp.set_position(max(0.0, min(1.0, fraction)))
+            self.changed.emit()
+
+    @Slot(int)
+    def seekBy(self, ms):
+        if self._has_media:
+            self._mp.set_time(max(0, self._mp.get_time() + ms))
+            self.changed.emit()
+
+    @Slot(float)
+    def setVolume(self, fraction):
+        self._volume = int(max(0.0, min(1.0, fraction)) * 100)
+        self._muted = False
+        self._mp.audio_set_volume(self._volume)
+        self.changed.emit()
+
+    @Slot()
+    def toggleMute(self):
+        self._muted = not self._muted
+        self._mp.audio_set_volume(0 if self._muted else self._volume)
+        self.changed.emit()
+
+    def shutdown(self):
+        """Arrête libVLC avant la sortie de Python (sinon plantage à la fermeture)."""
+        self._timer.stop()
+        self._mp.stop()
+        self._mp.video_set_callbacks(None, None, None, None)
+        self._mp.release()
+        self._instance.release()
+
+    # --- propriétés lues par QML ---
+    def _get_playing(self):
+        return self._mp.get_state() == vlc.State.Playing
+
+    def _get_position(self):
+        return max(0.0, self._mp.get_position()) if self._has_media else 0.0
+
+    def _get_duration(self):
+        return max(0, self._mp.get_length()) / 1000.0 if self._has_media else 0.0
+
+    def _get_volume(self):
+        return 0.0 if self._muted else self._volume / 100.0
+
+    playing = Property(bool, _get_playing, notify=changed)
+    position = Property(float, _get_position, notify=changed)
+    duration = Property(float, _get_duration, notify=changed)
+    volume = Property(float, _get_volume, notify=changed)
+    hasMedia = Property(bool, lambda self: self._has_media, notify=changed)
+    title = Property(str, lambda self: self._title, notify=changed)
+    state = Property(str, lambda self: str(self._mp.get_state()), notify=changed)

@@ -18,7 +18,7 @@ Item {
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
             strokeColor: "transparent"
-            fillColor: Theme.track
+            fillColor: Theme.volumeTrack
             PathSvg { path: "M0 5L52 0V16L0 11Z" }
         }
     }

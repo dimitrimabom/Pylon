@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Window
 import QtQuick.Controls.Basic
+import QtQuick.Dialogs
+import Pylon
 import PylonUI
 
 Window {
@@ -11,14 +13,14 @@ Window {
     minimumHeight: 420
     visible: true
     color: Theme.windowBg
-    title: "Pylon"
+    title: player.hasMedia ? player.title : "Pylon"
     flags: Qt.Window | Qt.FramelessWindowHint
 
-    // état de démonstration (la vraie lecture arrive en phase 3)
-    property bool playing: false
-    property real position: 130 / (25 * 60 + 40)   // 00:02:10 sur 00:25:40, comme le design
-    property real volume: 0.35
-    readonly property real duration: 25 * 60 + 40
+    // interface masquée : plein écran + lecture + souris immobile
+    property bool uiShown: true
+    readonly property bool fullscreen: win.visibility === Window.FullScreen
+    // position affichée : garde la valeur demandée un instant, le temps que libVLC la rattrape
+    property real held: -1
 
     function fmt(sec) {
         var s = Math.floor(sec)
@@ -26,82 +28,150 @@ Window {
         function two(n) { return (n < 10 ? "0" : "") + n }
         return two(h) + ":" + two(m) + ":" + two(r)
     }
+    function poke() {
+        uiShown = true
+        hideTimer.restart()
+    }
+    function seekTo(v) {
+        held = v
+        holdTimer.restart()
+        player.seek(v)
+    }
+    function openFile() { fileDialog.open() }
+
+    Timer {
+        id: hideTimer
+        interval: 2500
+        onTriggered: if (win.fullscreen && player.playing && !accentPopup.visible) win.uiShown = false
+    }
+    Timer { id: holdTimer; interval: 600; onTriggered: win.held = -1 }
+    onFullscreenChanged: poke()
+
+    Item {
+        anchors.fill: parent
+        HoverHandler { onPointChanged: win.poke() }
+    }
 
     TitleBar {
         id: titleBar
         width: parent.width
         win: win
+        title: win.title
+        visible: win.uiShown
         menuOpen: accentPopup.visible
         onMenuClicked: accentPopup.open()
+        onSidebarClicked: win.openFile()
     }
 
-    // zone vidéo (espace réservé : la vidéo arrive en phase 3)
+    // zone vidéo
     Rectangle {
         id: stage
         x: 5 * Theme.s
-        y: titleBar.height
+        y: win.uiShown ? titleBar.height : 5 * Theme.s
         width: parent.width - 10 * Theme.s
-        height: parent.height - titleBar.height - controlBar.height
+        height: parent.height - y - (win.uiShown ? controlBar.height : 5 * Theme.s)
         radius: 4 * Theme.s
         color: Theme.stageBg
         clip: true
 
         Rectangle {
-            id: ground
+            visible: !player.hasMedia
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             height: parent.height * 0.244
-            radius: stage.radius
-            color: Theme.ground
-        }
-        Rectangle {
-            anchors.left: ground.left
-            anchors.right: ground.right
-            anchors.top: ground.top
-            height: stage.radius * 2
             color: Theme.ground
         }
         Icon {
+            visible: !player.hasMedia
             anchors.centerIn: parent
             vw: 120; vh: 120
             strokePath: Glyphs.pylon
             strokeWidth: 8
             color: Theme.watermark
         }
+        Text {
+            visible: !player.hasMedia
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: parent.height * 0.08
+            text: "Ctrl+O pour ouvrir un fichier, ou glisse-le ici"
+            color: Theme.watermark
+            font.pixelSize: Theme.textPx(8)
+        }
+
+        VideoItem {
+            id: video
+            objectName: "video"
+            anchors.fill: parent
+            visible: player.hasMedia
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: (win.fullscreen && !win.uiShown) ? Qt.BlankCursor : Qt.ArrowCursor
+            onClicked: player.hasMedia ? player.toggle() : win.openFile()
+            onDoubleClicked: titleBar.toggleFullscreen()
+        }
     }
 
     ControlBar {
         id: controlBar
+        visible: win.uiShown
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        playing: win.playing
-        position: win.position
-        volume: win.volume
-        timeCurrent: win.fmt(win.position * win.duration)
-        timeTotal: win.fmt(win.duration)
-        onPlayClicked: win.playing = !win.playing
-        onSeekMoved: (v) => win.position = v
-        onVolumeMoved: (v) => win.volume = v
-        onMuteClicked: win.volume = win.volume > 0 ? 0 : 0.35
+        playing: player.playing
+        position: win.held >= 0 ? win.held : player.position
+        volume: player.volume
+        timeCurrent: win.fmt((win.held >= 0 ? win.held : player.position) * player.duration)
+        timeTotal: win.fmt(player.duration)
+        onPlayClicked: player.toggle()
+        onSeekMoved: (v) => win.seekTo(v)
+        onVolumeMoved: (v) => player.setVolume(v)
+        onMuteClicked: player.toggleMute()
+        onPrevClicked: player.seekBy(-10000)
+        onNextClicked: player.seekBy(10000)
+    }
+
+    // --- clavier ---
+    Shortcut { sequence: "Space"; onActivated: player.toggle() }
+    Shortcut { sequence: "F"; onActivated: titleBar.toggleFullscreen() }
+    Shortcut { sequence: "Escape"; enabled: win.fullscreen; onActivated: win.showNormal() }
+    Shortcut { sequence: "Ctrl+O"; onActivated: win.openFile() }
+    Shortcut { sequence: "Left"; onActivated: player.seekBy(-5000) }
+    Shortcut { sequence: "Right"; onActivated: player.seekBy(5000) }
+    Shortcut { sequence: "Up"; onActivated: player.setVolume(Math.min(1, player.volume + 0.05)) }
+    Shortcut { sequence: "Down"; onActivated: player.setVolume(Math.max(0, player.volume - 0.05)) }
+    Shortcut { sequence: "M"; onActivated: player.toggleMute() }
+    Shortcut { sequence: "L"; onActivated: Theme.light = !Theme.light }
+
+    FileDialog {
+        id: fileDialog
+        title: "Ouvrir une vidéo"
+        nameFilters: ["Vidéos et musique (*.mp4 *.mkv *.avi *.mov *.webm *.wmv *.flv *.m4v *.ts *.mp3 *.flac *.ogg *.wav *.m4a *.aac)", "Tous les fichiers (*)"]
+        onAccepted: player.open(selectedFile.toString())
+    }
+
+    DropArea {
+        anchors.fill: parent
+        onDropped: (d) => { if (d.hasUrls) player.open(d.urls[0].toString()) }
     }
 
     // outil de vérification : capture de la fenêtre (lancé avec --shot)
     Timer {
         running: shotPath !== ""
-        interval: 1500
+        interval: shotDelay
         onTriggered: win.contentItem.grabToImage(function (r) {
             r.saveToFile(shotPath)
-            console.log("capture: " + shotPath + " " + win.width + "x" + win.height)
+            console.log("capture: " + shotPath + " " + win.width + "x" + win.height
+                        + " etat=" + player.state + " pos=" + player.position.toFixed(3)
+                        + " duree=" + player.duration.toFixed(1) + " images=" + video.frames)
             Qt.quit()
         })
     }
 
-    Shortcut { sequence: "Space"; onActivated: win.playing = !win.playing }
-    Shortcut { sequence: "F"; onActivated: titleBar.toggleFullscreen() }
-
-    // choix de la couleur d'accent (aperçu : les réglages complets viennent en phase 6)
+    // réglages rapides (les vrais réglages viennent en phase 6)
     Popup {
         id: accentPopup
         x: 33 * Theme.s
@@ -116,7 +186,7 @@ Window {
             spacing: 10
             Text {
                 text: "Couleur d'accent"
-                color: Theme.text
+                color: "#999999"
                 font.pixelSize: Theme.textPx(7.6)
             }
             Row {
@@ -135,6 +205,18 @@ Window {
                         }
                     }
                 }
+            }
+            Text {
+                text: Theme.light ? "Thème : clair (L)" : "Thème : sombre (L)"
+                color: "#999999"
+                font.pixelSize: Theme.textPx(7.6)
+                MouseArea { anchors.fill: parent; onClicked: Theme.light = !Theme.light }
+            }
+            Text {
+                text: "Ouvrir un fichier… (Ctrl+O)"
+                color: "#999999"
+                font.pixelSize: Theme.textPx(7.6)
+                MouseArea { anchors.fill: parent; onClicked: { accentPopup.close(); win.openFile() } }
             }
         }
     }
