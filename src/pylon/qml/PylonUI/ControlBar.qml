@@ -10,6 +10,7 @@ Item {
     property string timeCurrent: "00:00:00"
     property string timeTotal: "00:00:00"
     property real durationSec: 0
+    property var marks: []
     signal playClicked
     signal prevClicked
     signal nextClicked
@@ -56,6 +57,7 @@ Item {
             Layout.fillWidth: true
             value: root.position
             duration: root.durationSec
+            marks: root.marks
             onMoved: (v) => root.seekMoved(v)
         }
         Gap { g: 9 }

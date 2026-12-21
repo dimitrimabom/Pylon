@@ -198,6 +198,19 @@ Rectangle {
             // ===== Lecture =====
             Column {
                 id: playCol; visible: root.tab === "play"; width: parent.width; spacing: 8 * Theme.s; topPadding: 4 * Theme.s
+                Head { text: "Bookmarks" }
+                Chip { label: "Add at current time (Ctrl+B)"; onClicked: win.addBookmark() }
+                Repeater {
+                    model: win.marks
+                    Rectangle {
+                        width: playCol.width; height: 22 * Theme.s; radius: 3 * Theme.s
+                        color: bm.containsMouse ? Theme.popupHover : "transparent"
+                        Text { x: 8 * Theme.s; anchors.verticalCenter: parent.verticalCenter; text: win.fmtTime(modelData[1]); color: Theme.text; font.pixelSize: Theme.textPx(7.8) }
+                        Text { anchors.right: parent.right; anchors.rightMargin: 8 * Theme.s; anchors.verticalCenter: parent.verticalCenter; text: "✕"; color: Theme.textDim; font.pixelSize: Theme.textPx(7.8)
+                               MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: win.removeBookmark(modelData[0]) } }
+                        MouseArea { id: bm; anchors.fill: parent; anchors.rightMargin: 24 * Theme.s; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Player.seek(modelData[1] / Player.duration) }
+                    }
+                }
                 Head { text: "Speed" }
                 Flow {
                     width: parent.width; spacing: 4 * Theme.s

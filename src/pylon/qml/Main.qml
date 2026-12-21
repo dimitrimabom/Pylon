@@ -20,6 +20,8 @@ Window {
     property string screen: startInPlayer ? "player" : "library"
     readonly property bool inPlayer: screen === "player"
     function playMedia(path, paths) {
+        resumeAt = Library.savedPosition(path)
+        if (resumeAt > 0) resumeTimer.restart()
         if (paths && paths.length > 0 && paths.indexOf(path) >= 0) Player.playQueue(paths, paths.indexOf(path))
         else Player.open(path)
         if (Settings.data.speed !== 1.0) Player.setRate(Settings.data.speed)
@@ -87,6 +89,16 @@ Window {
         holdTimer.restart()
         Player.seek(v)
     }
+    // signets et bouton « Continue ? »
+    property var marks: []
+    property real resumeAt: 0
+    function fmtTime(t) { t = Math.floor(t); var h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60; return (h > 0 ? h + ":" + (m < 10 ? "0" : "") : "") + m + ":" + (s < 10 ? "0" : "") + s }
+    function reloadMarks() { marks = Library.bookmarks(Player.path) }
+    function addBookmark() { if (!Player.hasMedia) return; Library.addBookmark(Player.path, Player.position * Player.duration); reloadMarks(); osd("Bookmark " + fmtTime(Player.position * Player.duration)) }
+    function removeBookmark(id) { Library.removeBookmark(id); reloadMarks() }
+    readonly property string curPath: Player.path
+    onCurPathChanged: reloadMarks()
+    Timer { id: resumeTimer; interval: 9000; onTriggered: win.resumeAt = 0 }
     property bool showPanel: startPanel !== ""
     function openFile() { fileDialog.open() }
 
@@ -248,6 +260,7 @@ Window {
     ControlBar {
         id: controlBar
         durationSec: Player.duration
+        marks: win.marks
         z: 10
         visible: win.inPlayer && (win.edgeMode ? win.uiBottom : win.uiShown)
         anchors.left: parent.left
@@ -345,6 +358,13 @@ Window {
     }
 
     // --- clavier ---
+    Rectangle {
+        visible: win.inPlayer && win.resumeAt > 0
+        z: 20; anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 90 * Theme.s
+        width: rt.implicitWidth + 32 * Theme.s; height: 36 * Theme.s; radius: 6 * Theme.s; color: Theme.accent
+        Text { id: rt; anchors.centerIn: parent; text: "Continue at " + win.fmtTime(win.resumeAt) + " ?"; color: "#0b1620"; font.pixelSize: Theme.textPx(9); font.weight: Font.Medium }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { Player.seek(win.resumeAt / Player.duration); win.resumeAt = 0 } }
+    }
     // message à l'écran quand on utilise un raccourci
     property string osdText: ""
     function osd(t) { osdText = t; osdTimer.restart() }
@@ -364,6 +384,7 @@ Window {
     Shortcut { sequence: "Right"; onActivated: { Player.seekBy(5000); win.osd("+5 s") } }
     Shortcut { sequence: "Up"; onActivated: { Player.setVolume(Math.min(1, Player.volume + 0.05)); win.osd("Volume " + Math.round(Math.min(1, Player.volume + 0.05) * 100) + " %") } }
     Shortcut { sequence: "Down"; onActivated: { Player.setVolume(Math.max(0, Player.volume - 0.05)); win.osd("Volume " + Math.round(Math.max(0, Player.volume - 0.05) * 100) + " %") } }
+    Shortcut { sequence: "Ctrl+B"; enabled: win.inPlayer; onActivated: win.addBookmark() }
     Shortcut { sequence: "M"; onActivated: { Player.toggleMute(); win.osd("Mute") } }
     Shortcut { sequence: "L"; onActivated: Settings.set("theme", Theme.light ? "dark" : "light") }
 

@@ -53,6 +53,7 @@ class Library(QObject):
             "CREATE TABLE IF NOT EXISTS media(path TEXT PRIMARY KEY, name TEXT, dir TEXT, kind TEXT,"
             " size INTEGER, mtime REAL, duration REAL DEFAULT 0, position REAL DEFAULT 0,"
             " last_played REAL DEFAULT 0, thumb TEXT DEFAULT '');"
+            "CREATE TABLE IF NOT EXISTS bookmarks(id INTEGER PRIMARY KEY AUTOINCREMENT, video TEXT, secs REAL);"
             "CREATE TABLE IF NOT EXISTS subs(video TEXT PRIMARY KEY, srt TEXT);"
             "CREATE TABLE IF NOT EXISTS playlists(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);"
             "CREATE TABLE IF NOT EXISTS playlist_items(pl_id INTEGER, path TEXT, pos INTEGER);")
@@ -266,6 +267,35 @@ class Library(QObject):
         with self._lock:
             self._db.execute("UPDATE media SET position=?, duration=CASE WHEN ?>0 THEN ? ELSE duration END, last_played=? WHERE path=?",
                              (position, duration, duration, time.time(), path))
+            self._db.commit()
+
+    @Slot(str, result=float)
+    def savedPosition(self, path):
+        """Secondes déjà vues d'un fichier (0 si presque fini ou jamais lu)."""
+        with self._lock:
+            r = self._db.execute("SELECT position, duration FROM media WHERE path=?", (path,)).fetchone()
+        if not r or r[0] < 10 or (r[1] > 0 and r[0] > r[1] - 10):
+            return 0.0
+        return float(r[0])
+
+    # --- signets ---
+    @Slot(str, float)
+    def addBookmark(self, path, secs):
+        if not path:
+            return
+        with self._lock:
+            self._db.execute("INSERT INTO bookmarks(video, secs) VALUES(?,?)", (to_path(path), secs))
+            self._db.commit()
+
+    @Slot(str, result="QVariantList")
+    def bookmarks(self, path):
+        with self._lock:
+            return [[r[0], r[1]] for r in self._db.execute("SELECT id, secs FROM bookmarks WHERE video=? ORDER BY secs", (to_path(path),))]
+
+    @Slot(int)
+    def removeBookmark(self, bid):
+        with self._lock:
+            self._db.execute("DELETE FROM bookmarks WHERE id=?", (bid,))
             self._db.commit()
 
     def refreshSoon(self):

@@ -6,6 +6,7 @@ Item {
     id: root
     property real value: 0          // 0 à 1
     signal moved(real v)
+    property var marks: []          // secondes des signets
     property real duration: 0       // secondes, pour l'infobulle de survol
     function fmt(t) { t = Math.floor(t); var h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60; return (h > 0 ? h + ":" + (m < 10 ? "0" : "") : "") + m + ":" + (s < 10 ? "0" : "") + s }
 
@@ -17,6 +18,10 @@ Item {
         radius: 3 * Theme.s
         color: Theme.track
 
+        Repeater {
+            model: root.duration > 0 ? root.marks : []
+            Rectangle { x: 3.5 * Theme.s + modelData[1] / root.duration * root.usable; y: -3 * Theme.s; width: 2 * Theme.s; height: parent.height + 6 * Theme.s; color: Theme.libBright; z: 2 }
+        }
         Rectangle {
             id: fill
             x: Theme.s
