@@ -24,6 +24,10 @@ QtObject {
     readonly property color ico: light ? "#3a3a3a" : "#8c8c8c"
     readonly property color icoHover: light ? "#000000" : "#d0d0d0"
     readonly property color divider: light ? "#727271" : "#2e2e2e"
+    readonly property color textDim: light ? "#555555" : "#6c6c6c"
+    readonly property color popupBg: light ? "#cfcfcf" : "#232323"
+    readonly property color popupBorder: light ? "#9a9a9a" : "#343434"
+    readonly property color popupHover: light ? "#bdbdbd" : "#2e2e2e"
     readonly property color watermark: "#3a3836"
     readonly property color accentText: "#1b1b1b"   // icône posée sur la pastille d'accent
 

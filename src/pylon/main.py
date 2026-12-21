@@ -16,7 +16,8 @@ from video import Player, VideoItem
 def main() -> int:
     args = sys.argv[1:]
     shot = args[args.index("--shot") + 1] if "--shot" in args else ""
-    skip = {shot, "--shot", "--light"}
+    menu = args[args.index("--menu") + 1] if "--menu" in args else ""
+    skip = {shot, "--shot", "--light", "--menu", menu}
     media = next((a for a in args if a not in skip), "")
 
     app = QGuiApplication(sys.argv)
@@ -29,7 +30,8 @@ def main() -> int:
     engine.addImportPath(str(qml_dir))
     ctx = engine.rootContext()
     ctx.setContextProperty("shotPath", shot)  # vide = pas de capture
-    ctx.setContextProperty("shotDelay", 4500 if media else 1500)
+    ctx.setContextProperty("openMenu", menu)  # test : ouvre un menu (audio, subs, speed)
+    ctx.setContextProperty("shotDelay", 5000 if media else 1500)
     engine.load(str(qml_dir / "Main.qml"))
     if not engine.rootObjects():
         print("ERREUR: Main.qml n'a pas pu être chargé", file=sys.stderr)

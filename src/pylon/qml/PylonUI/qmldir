@@ -8,3 +8,5 @@ SeekBar 1.0 SeekBar.qml
 VolumeWedge 1.0 VolumeWedge.qml
 TitleBar 1.0 TitleBar.qml
 ControlBar 1.0 ControlBar.qml
+PopupMenu 1.0 PopupMenu.qml
+Stepper 1.0 Stepper.qml

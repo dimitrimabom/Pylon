@@ -42,7 +42,7 @@ Window {
     Timer {
         id: hideTimer
         interval: 2500
-        onTriggered: if (win.fullscreen && Player.playing && !accentPopup.visible) win.uiShown = false
+        onTriggered: if (win.fullscreen && Player.playing && !accentPopup.visible && !audioMenu.visible && !subMenu.visible && !speedMenu.visible) win.uiShown = false
     }
     Timer { id: holdTimer; interval: 600; onTriggered: win.held = -1 }
     onFullscreenChanged: poke()
@@ -132,6 +132,84 @@ Window {
         onMuteClicked: Player.toggleMute()
         onPrevClicked: Player.seekBy(-10000)
         onNextClicked: Player.seekBy(10000)
+        onAudioClicked: win.openAudioMenu()
+        onSubtitlesClicked: win.openSubMenu()
+        onSettingsClicked: win.openSpeedMenu()
+    }
+
+
+    // --- menus de la barre : audio, sous-titres, vitesse ---
+    function fmtDelay(ms) { return (ms > 0 ? "+" : "") + (ms / 1000).toFixed(1).replace(".", ",") + " s" }
+    function placeMenu(m) {
+        m.x = win.width - m.width - 12 * Theme.s
+        m.y = controlBar.y - m.implicitHeight - 6 * Theme.s
+    }
+    PopupMenu {
+        id: audioMenu
+        heading: "Piste audio"
+        onPicked: (id) => Player.setAudioTrack(id)
+        Stepper {
+            label: "Décalage audio"
+            valueText: win.fmtDelay(Player.audioDelay)
+            onStep: (d) => Player.shiftAudioDelay(d)
+        }
+    }
+    PopupMenu {
+        id: subMenu
+        heading: "Sous-titres"
+        onPicked: (id) => Player.setSubtitleTrack(id)
+        Rectangle {
+            width: parent.width; height: 17 * Theme.s; radius: 3 * Theme.s
+            color: addArea.containsMouse ? Theme.popupHover : "transparent"
+            Text {
+                x: 14 * Theme.s; anchors.verticalCenter: parent.verticalCenter
+                text: "Ajouter un fichier…"
+                color: Theme.text; font.pixelSize: Theme.textPx(7.6)
+            }
+            MouseArea {
+                id: addArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                onClicked: { subMenu.close(); subDialog.open() }
+            }
+        }
+        Stepper {
+            label: "Décalage"
+            valueText: win.fmtDelay(Player.subtitleDelay)
+            onStep: (d) => Player.shiftSubtitleDelay(d)
+        }
+    }
+    PopupMenu {
+        id: speedMenu
+        heading: "Vitesse de lecture"
+        onPicked: (id) => Player.setRate(id)
+    }
+    function openTrackMenu(menu, items) {
+        menu.items = items
+        menu.open()
+        placeMenu(menu)
+        Qt.callLater(function () { placeMenu(menu) })
+        hideTimer.restart()
+    }
+    function openAudioMenu() { openTrackMenu(audioMenu, Player.audioTracks()) }
+    function openSubMenu() {
+        var t = Player.subtitleTracks()
+        openTrackMenu(subMenu, t)
+    }
+    function openSpeedMenu() {
+        var out = [], rates = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
+        for (var i = 0; i < rates.length; i++)
+            out.push({ id: rates[i], name: (rates[i] === 1.0 ? "Normale" : "×" + rates[i]), current: Math.abs(Player.rate - rates[i]) < 0.01 })
+        openTrackMenu(speedMenu, out)
+    }
+    FileDialog {
+        id: subDialog
+        title: "Ajouter des sous-titres"
+        nameFilters: ["Sous-titres (*.srt *.ass *.ssa *.sub *.vtt)", "Tous les fichiers (*)"]
+        onAccepted: Player.addSubtitleFile(selectedFile.toString())
+    }
+    Timer {
+        running: openMenu !== ""
+        interval: 3200
+        onTriggered: openMenu === "audio" ? win.openAudioMenu() : (openMenu === "subs" ? win.openSubMenu() : win.openSpeedMenu())
     }
 
     // --- clavier ---
@@ -166,7 +244,7 @@ Window {
             r.saveToFile(shotPath)
             console.log("capture: " + shotPath + " " + win.width + "x" + win.height
                         + " etat=" + Player.state + " pos=" + Player.position.toFixed(3)
-                        + " duree=" + Player.duration.toFixed(1) + " images=" + video.frames)
+                        + " duree=" + Player.duration.toFixed(1) + " audio=" + Player.audioTracks().length + " sub=" + Player.subtitleTracks().length + " images=" + video.frames)
             Qt.quit()
         })
     }

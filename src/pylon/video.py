@@ -75,6 +75,9 @@ class Player(QObject):
         self._muted = False
         self._has_media = False
         self._closed = False
+        self._audio_delay = 0   # ms
+        self._sub_delay = 0     # ms
+        self._rate = 1.0
         self._title = ""
         self._mp.audio_set_volume(self._volume)
         self._timer = QTimer(self)
@@ -114,6 +117,8 @@ class Player(QObject):
         self._mp.set_media(self._instance.media_new(path))
         self._title = path.replace("\\", "/").rsplit("/", 1)[-1]
         self._has_media = True
+        self._audio_delay = self._sub_delay = 0
+        self._rate = 1.0
         self._mp.play()
         self._mp.audio_set_volume(0 if self._muted else self._volume)
         self.changed.emit()
@@ -166,6 +171,70 @@ class Player(QObject):
         self._mp.audio_set_volume(0 if self._muted else self._volume)
         self.changed.emit()
 
+    # --- pistes, délais, vitesse ---
+    @staticmethod
+    def _tracks(desc, current):
+        out = []
+        for tid, name in (desc or []):
+            label = name.decode("utf-8", "replace") if isinstance(name, bytes) else str(name)
+            out.append({"id": int(tid), "name": label, "current": int(tid) == current})
+        return out
+
+    @Slot(result="QVariantList")
+    def audioTracks(self):
+        if self._closed:
+            return []
+        return self._tracks(self._mp.audio_get_track_description(), self._mp.audio_get_track())
+
+    @Slot(result="QVariantList")
+    def subtitleTracks(self):
+        if self._closed:
+            return []
+        return self._tracks(self._mp.video_get_spu_description(), self._mp.video_get_spu())
+
+    @Slot(int)
+    def setAudioTrack(self, tid):
+        if not self._closed:
+            self._mp.audio_set_track(tid)
+
+    @Slot(int)
+    def setSubtitleTrack(self, tid):
+        if not self._closed:
+            self._mp.video_set_spu(tid)
+
+    @Slot(str, result=bool)
+    def addSubtitleFile(self, path):
+        if self._closed or not self._has_media:
+            return False
+        if path.startswith("file:///"):
+            path = path[8:] if len(path) > 9 and path[9] == ":" else path[7:]
+        ok = (self._mp.add_slave(vlc.MediaSlaveType.subtitle, "file:///" + path.replace("\\", "/").lstrip("/"), True) == 0)
+        return ok
+
+    @Slot(int)
+    def shiftAudioDelay(self, ms):
+        if self._closed:
+            return
+        self._audio_delay = 0 if ms == 0 else self._audio_delay + ms
+        self._mp.audio_set_delay(self._audio_delay * 1000)
+        self.changed.emit()
+
+    @Slot(int)
+    def shiftSubtitleDelay(self, ms):
+        if self._closed:
+            return
+        self._sub_delay = 0 if ms == 0 else self._sub_delay + ms
+        self._mp.video_set_spu_delay(self._sub_delay * 1000)
+        self.changed.emit()
+
+    @Slot(float)
+    def setRate(self, rate):
+        if self._closed:
+            return
+        self._rate = rate
+        self._mp.set_rate(rate)
+        self.changed.emit()
+
     def shutdown(self):
         """Arrête libVLC avant la sortie de Python (sinon plantage à la fermeture)."""
         self._closed = True
@@ -194,4 +263,7 @@ class Player(QObject):
     volume = Property(float, _get_volume, notify=changed)
     hasMedia = Property(bool, lambda self: self._has_media, notify=changed)
     title = Property(str, lambda self: self._title, notify=changed)
+    audioDelay = Property(int, lambda self: self._audio_delay, notify=changed)
+    subtitleDelay = Property(int, lambda self: self._sub_delay, notify=changed)
+    rate = Property(float, lambda self: self._rate, notify=changed)
     state = Property(str, lambda self: "closed" if self._closed else str(self._mp.get_state()), notify=changed)

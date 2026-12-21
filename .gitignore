@@ -11,3 +11,4 @@ build/
 dist/
 *.log
 spike_out.png
+test/*.mkv
