@@ -48,6 +48,11 @@ class Library(QObject):
         self._dir = data_dir()
         self._db = sqlite3.connect(self._dir / "library.db", check_same_thread=False)
         self._lock = threading.RLock()
+        for col in ("artist TEXT DEFAULT ''", "album TEXT DEFAULT ''", "genre TEXT DEFAULT ''", "tagged INTEGER DEFAULT 0"):
+            try:
+                self._db.execute(f"ALTER TABLE media ADD COLUMN {col}")
+            except sqlite3.OperationalError:
+                pass
         self._db.executescript(
             "CREATE TABLE IF NOT EXISTS folders(path TEXT PRIMARY KEY);"
             "CREATE TABLE IF NOT EXISTS media(path TEXT PRIMARY KEY, name TEXT, dir TEXT, kind TEXT,"
@@ -67,7 +72,7 @@ class Library(QObject):
     # --- lecture de la base en mémoire ---
     def reload(self):
         with self._lock:
-            cols = "path,name,dir,kind,size,mtime,duration,position,last_played,thumb"
+            cols = "path,name,dir,kind,size,mtime,duration,position,last_played,thumb,artist,album,genre"
             self.rows = [dict(zip(cols.split(","), r)) for r in self._db.execute(f"SELECT {cols} FROM media")]
             self.pins = {r[0] for r in self._db.execute("SELECT path FROM pins")}
             self.roots = [r[0] for r in self._db.execute("SELECT path FROM folders ORDER BY path")]
@@ -137,10 +142,41 @@ class Library(QObject):
                 self._db.commit()
             self.reload()
             self.changed.emit()
+            self._read_tags()
             self._make_thumbs()
         finally:
             self._scanning = False
             self.scanningChanged.emit()
+
+    def _read_tags(self):
+        """Artiste, album, genre des fichiers audio, lus avec ffmpeg (une seule fois par fichier)."""
+        if not self._ffmpeg:
+            return
+        todo = [r for r in self.rows if r["kind"] == "audio" and not self._tagged(r["path"])]
+        for n, r in enumerate(todo, 1):
+            tags = {}
+            try:
+                p = subprocess.run([self._ffmpeg, "-hide_banner", "-i", r["path"]], capture_output=True, text=True,
+                                   timeout=20, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                head = (p.stderr or "").split("Duration:")[0]
+                for k in ("artist", "album", "genre"):
+                    m = re.search(rf"^\s*{k}\s*:\s*(.+)$", head, re.M | re.I)
+                    if m:
+                        tags[k] = m[1].strip()
+            except Exception:
+                pass
+            with self._lock:
+                self._db.execute("UPDATE media SET artist=?, album=?, genre=?, tagged=1 WHERE path=?",
+                                 (tags.get("artist", ""), tags.get("album", ""), tags.get("genre", ""), r["path"]))
+                self._db.commit()
+            if n % 8 == 0 or n == len(todo):
+                self.reload()
+                self.changed.emit()
+
+    def _tagged(self, path):
+        with self._lock:
+            r = self._db.execute("SELECT tagged FROM media WHERE path=?", (path,)).fetchone()
+        return bool(r and r[0])
 
     def _make_thumbs(self):
         if not self._ffmpeg:
@@ -345,6 +381,7 @@ class EntryModel(QAbstractListModel):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._sort = "name"
+        self._group = ""
         self._mode = "browse"
         self._path = ""
         self._filter = ""
@@ -399,7 +436,19 @@ class EntryModel(QAbstractListModel):
         rows = lib.rows if lib else []
         m, out = self._mode, []
         if m == "music":
-            out = [self._entry(r) for r in self._sorted([r for r in rows if r["kind"] == "audio"])]
+            songs = [r for r in rows if r["kind"] == "audio"]
+            if self._path.startswith("grp:"):
+                _, field, value = self._path.split(":", 2)
+                songs = [r for r in songs if (r[field] or "Unknown") == value]
+                out = [self._entry(r) for r in self._sorted(songs)]
+            elif self._group:
+                groups = {}
+                for r in songs:
+                    groups[r[self._group] or "Unknown"] = groups.get(r[self._group] or "Unknown", 0) + 1
+                out = [{"name": f"{v}  ({c})", "path": f"grp:{self._group}:{v}", "kind": "group", "thumb": "", "progress": 0.0}
+                       for v, c in sorted(groups.items(), key=lambda kv: kv[0].lower())]
+            else:
+                out = [self._entry(r) for r in self._sorted(songs)]
         elif m == "recent":
             out = [self._entry(r) for r in sorted((r for r in rows if r["last_played"] > 0), key=lambda r: -r["last_played"])[:100]]
         elif m == "continue":
@@ -486,6 +535,11 @@ class EntryModel(QAbstractListModel):
             self.refresh()
 
     def _crumbs(self):
+        if self._mode == "music":
+            out = [{"name": "Music", "path": ""}]
+            if self._path.startswith("grp:"):
+                out.append({"name": self._path.split(":", 2)[2], "path": self._path})
+            return out
         if self._mode == "playlists":
             out = [{"name": "Playlists", "path": ""}]
             if self._path.startswith("pl:"):
@@ -517,6 +571,19 @@ class EntryModel(QAbstractListModel):
             self._filter = v
             self.filterChanged.emit()
             self.refresh()
+
+    def _set_group(self, v):
+        if v != self._group:
+            self._group = v
+            self._path = ""
+            self._back.clear()
+            self._fwd.clear()
+            self.groupChanged.emit()
+            self.pathChanged.emit()
+            self.refresh()
+
+    groupChanged = Signal()
+    group = Property(str, lambda self: self._group, _set_group, notify=groupChanged)
 
     def _set_sort(self, v):
         if v != self._sort:

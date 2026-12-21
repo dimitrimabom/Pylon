@@ -8,7 +8,8 @@ Item {
     property string playingPath: ""
     property bool gridMode: true
     property bool detailMode: false
-    Component.onCompleted: if (openMenu === "detail") { gridMode = false; detailMode = true }
+    Component.onCompleted: { if (openMenu === "detail") { gridMode = false; detailMode = true }
+        if (openMenu === "albums") musicModel.group = "album"; if (openMenu === "artists") musicModel.group = "artist" }
     property string sortKey: "name"
     readonly property var sortNames: ({ name: "Name", modified: "Date modified", played: "Last played", size: "Size", unwatched: "Unwatched first" })
     onSortKeyChanged: { browseModel.sortKey = sortKey; musicModel.sortKey = sortKey }
@@ -25,8 +26,8 @@ Item {
     function browseTo(p) { section = "videos"; browseModel.open(p) }
 
     readonly property var active: section === "videos" ? browseModel : (section === "playlists" ? playlistModel : (section === "music" ? musicModel : recentModel))
-    readonly property var nav: section === "playlists" ? playlistModel : browseModel
-    readonly property bool navSection: section === "videos" || section === "playlists"
+    readonly property var nav: section === "playlists" ? playlistModel : (section === "music" ? musicModel : browseModel)
+    readonly property bool navSection: section === "videos" || section === "playlists" || section === "music"
     readonly property bool isHome: section === "home"
     readonly property string title: ({ home: "Home", videos: "Videos", music: "Music", recent: "Recent", playlists: "Playlists" })[section]
 
@@ -126,6 +127,21 @@ Item {
                     strokePath: Glyphs.add
                     onClicked: newPlaylist.open()
                 }
+                Row {
+                    visible: root.section === "music"
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 2 * Theme.s
+                    Repeater {
+                        model: [["", "Songs"], ["album", "Albums"], ["artist", "Artists"], ["genre", "Genres"]]
+                        Rectangle {
+                            width: tt.implicitWidth + 16 * Theme.s; height: 20 * Theme.s; radius: 4 * Theme.s
+                            color: musicModel.group === modelData[0] ? Theme.popupHover : "transparent"
+                            Text { id: tt; anchors.centerIn: parent; text: modelData[1]; font.pixelSize: Theme.textPx(7.6)
+                                   color: musicModel.group === modelData[0] ? Theme.accent : Theme.libText }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: musicModel.group = modelData[0] }
+                        }
+                    }
+                }
                 Rectangle {
                     visible: root.section === "videos" || root.section === "music"
                     anchors.verticalCenter: parent.verticalCenter
@@ -222,7 +238,7 @@ Item {
                         pinned: model.pinned
                         progress: model.progress
                         current: model.path === root.playingPath
-                        onActivated: (model.kind === "folder" || model.kind === "playlist") ? root.nav.open(model.path) : root.openMedia(model.path, root.active.mediaPaths())
+                        onActivated: (model.kind === "folder" || model.kind === "playlist" || model.kind === "group") ? root.nav.open(model.path) : root.openMedia(model.path, root.active.mediaPaths())
                         onContextRequested: (x, y) => root.showContext(model, mapToItem(root, x, y))
                     }
                 }
@@ -248,7 +264,7 @@ Item {
                     Icon {
                         x: 6 * Theme.s; anchors.verticalCenter: parent.verticalCenter
                         vw: 16; vh: 16; scale: 0.9; strokeWidth: 1.1; color: Theme.libText
-                        strokePath: (model.kind === "folder" || model.kind === "playlist") ? Glyphs.folderBig : (model.kind === "audio" ? Glyphs.music : Glyphs.videos)
+                        strokePath: (model.kind === "folder" || model.kind === "playlist" || model.kind === "group") ? Glyphs.folderBig : (model.kind === "audio" ? Glyphs.music : Glyphs.videos)
                     }
                     Text { x: 34 * Theme.s; width: parent.width - 290 * Theme.s; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
                            text: (model.pinned ? "★ " : "") + model.name; color: model.path === root.playingPath ? Theme.accent : Theme.libBright; font.pixelSize: Theme.textPx(7.8) }
@@ -259,7 +275,7 @@ Item {
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                         onClicked: (m) => {
                             if (m.button === Qt.RightButton) root.showContext(model, mapToItem(root, m.x, m.y))
-                            else if (model.kind === "folder" || model.kind === "playlist") root.nav.open(model.path)
+                            else if (model.kind === "folder" || model.kind === "playlist" || model.kind === "group") root.nav.open(model.path)
                             else root.openMedia(model.path, root.active.mediaPaths())
                         }
                     }
@@ -323,6 +339,8 @@ Item {
         var items = []
         if (e.kind === "playlist") {
             items.push({ id: "del", name: "Supprimer la playlist", current: false })
+        } else if (e.kind === "group") {
+            return
         } else if (e.kind !== "folder") {
             items.push({ id: "play", name: "Lire", current: false })
             var pls = Library.playlists()

@@ -43,7 +43,7 @@ Item {
             vw: 16; vh: 16
             scale: root.grid ? 2.4 : 0.8
             strokeWidth: 1
-            strokePath: (root.kind === "folder" || root.kind === "playlist") ? (root.kind === "playlist" ? Glyphs.playlists : Glyphs.folderBig) : (root.kind === "audio" ? Glyphs.music : Glyphs.videos)
+            strokePath: (root.kind === "folder" || root.kind === "playlist" || root.kind === "group") ? (root.kind === "playlist" ? Glyphs.playlists : (root.kind === "group" ? Glyphs.music : Glyphs.folderBig)) : (root.kind === "audio" ? Glyphs.music : Glyphs.videos)
             color: root.kind === "audio" ? Theme.musicFg : Theme.libText
         }
         Text { visible: root.pinned; anchors.top: parent.top; anchors.right: parent.right; anchors.margins: 4 * Theme.s; text: "★"; color: Theme.accent; font.pixelSize: Theme.textPx(root.grid ? 9 : 7) }
