@@ -30,7 +30,7 @@ Rectangle {
         { id: "playback", label: "Playback", glyph: Glyphs.playFill, ready: true },
         { id: "video", label: "Video", glyph: Glyphs.videos, ready: false },
         { id: "audio", label: "Audio", glyph: Glyphs.audio, ready: false },
-        { id: "subtitles", label: "Subtitles", glyph: Glyphs.subtitles, ready: false },
+        { id: "subtitles", label: "Subtitles", glyph: Glyphs.subtitles, ready: true },
         { id: "library", label: "Library", glyph: Glyphs.folderBig, ready: true },
         { group: "System" },
         { id: "network", label: "Network", glyph: Glyphs.network, ready: false },
@@ -38,7 +38,7 @@ Rectangle {
         { id: "recording", label: "Recording", glyph: Glyphs.settings, ready: false },
         { id: "extensions", label: "Extensions", glyph: Glyphs.settings, ready: false }
     ]
-    readonly property var titles: ({ general: "Global Settings", interface: "Interface Settings", playback: "Playback Preferences", library: "Library Settings" })
+    readonly property var titles: ({ general: "Global Settings", interface: "Interface Settings", playback: "Playback Preferences", library: "Library Settings", subtitles: "Subtitle Defaults" })
 
     // lignes de chaque page : section / seg / accent / choice / slider
     readonly property var content: ({
@@ -51,6 +51,12 @@ Rectangle {
             { sec: "Playback Controls" },
             { label: "Auto-hide the controls", type: "choice", key: "autohide", opts: [["fullscreen", "In fullscreen only"], ["always", "Always"], ["never", "Never"]] },
             { label: "Hide after", type: "slider", key: "hideAfter", min: 0, max: 10, unit: " s" }
+        ],
+        subtitles: [
+            { sec: "Appearance (applies at next launch)" },
+            { label: "Text color", type: "choice", key: "subColor", opts: [["#FFFFFF", "White"], ["#FFFF00", "Yellow"], ["#00FFFF", "Cyan"], ["#00FF00", "Green"]] },
+            { label: "Font size", type: "choice", key: "subSize", opts: [[20, "Small"], [16, "Normal"], [12, "Large"], [9, "Larger"]] },
+            { label: "Bold", type: "toggle", key: "subBold" }
         ],
         playback: [
             { sec: "Startup" },
@@ -138,6 +144,19 @@ Rectangle {
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Settings.set("accent", modelData.value.toString()) }
                             }
                         }
+                    }
+                    // interrupteur
+                    Rectangle {
+                        id: tg
+                        readonly property var row: modelData
+                        visible: modelData.type === "toggle"; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                        width: 66 * Theme.s; height: 22 * Theme.s; radius: 3 * Theme.s; color: "#0e0e0e"; border.color: "#1a1a1a"
+                        readonly property bool on: visible && Settings.data[row.key] === true
+                        Rectangle { x: tg.on ? parent.width / 2 : 0; width: parent.width / 2; height: parent.height; radius: 3 * Theme.s
+                                    color: tg.on ? Theme.accent : "#3a3a3a" }
+                        Text { x: 8 * Theme.s; anchors.verticalCenter: parent.verticalCenter; text: "ON"; visible: tg.on; color: Theme.accent; font.pixelSize: Theme.textPx(7.4) }
+                        Text { anchors.right: parent.right; anchors.rightMargin: 8 * Theme.s; anchors.verticalCenter: parent.verticalCenter; text: "OFF"; visible: !tg.on; color: "#777"; font.pixelSize: Theme.textPx(7.4) }
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Settings.set(tg.row.key, !tg.on) }
                     }
                     // liste (clic = valeur suivante)
                     Rectangle {

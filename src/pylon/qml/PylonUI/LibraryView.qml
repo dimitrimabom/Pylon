@@ -270,7 +270,13 @@ Item {
             for (var i = 0; i < pls.length; i++)
                 items.push({ id: "pl:" + pls[i].id, name: "Ajouter à « " + pls[i].name + " »", current: false })
             items.push({ id: "new", name: "Nouvelle playlist…", current: false })
-        } else return
+        } else {
+            ctxMenu.items = [{ id: "subs", name: "Add subtitles…", current: false }]
+            ctxMenu.open()
+            ctxMenu.x = Math.min(pt.x, root.width - ctxMenu.width - 8)
+            ctxMenu.y = Math.min(pt.y, root.height - ctxMenu.implicitHeight - 8)
+            return
+        }
         ctxMenu.items = items
         ctxMenu.open()
         ctxMenu.x = Math.min(pt.x, root.width - ctxMenu.width - 8)
@@ -283,10 +289,13 @@ Item {
             var e = root.ctxEntry
             if (id === "play") root.openMedia(e.path, [e.path])
             else if (id === "del") Library.deletePlaylist(parseInt(e.path.substring(3)))
+            else if (id === "subs") addSubs.openFor(e.path)
             else if (id === "new") newPlaylist.openWith(e.path)
             else if (id.indexOf("pl:") === 0) Library.addToPlaylist(parseInt(id.substring(3)), e.path)
         }
     }
     Timer { running: openMenu === "newpl"; interval: 1500; onTriggered: newPlaylist.open() }
+    Timer { running: openMenu === "subs"; interval: 1500; onTriggered: addSubs.openFor(Library.folders()[0] + "/Shows/The Wand/S01") }
+    AddSubtitlesDialog { id: addSubs }
     NewPlaylistDialog { id: newPlaylist; function openWith(p) { open(); files = [p] } }
 }

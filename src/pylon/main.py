@@ -40,6 +40,13 @@ def main() -> int:
     if "--playlist-test" in args:
         library.createPlaylist("Favoris", [r["path"] for r in library.rows[:3]])
     settings = Settings()
+    Player.library = library
+    d = settings.data
+    args_v = [f"--freetype-color={int(str(d['subColor']).lstrip('#'), 16)}",
+              f"--freetype-rel-fontsize={d['subSize']}"]
+    if d["subBold"]:
+        args_v.append("--freetype-bold")
+    Player.style_args = args_v
     qmlRegisterSingletonInstance(Settings, "Pylon", 1, 0, "Settings", settings)
     if "--light" in args:
         settings.set("theme", "light")

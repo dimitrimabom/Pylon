@@ -9,7 +9,7 @@ DEFAULTS = {
     "accent": "#38BDF8", "theme": "dark", "onboarded": False,
     "resume": "always", "autoplay": True, "speed": 1.0,
     "autohide": "fullscreen", "hideAfter": 2.5, "showNames": True,
-    "remember": True, "confirm": False, "updates": False,
+    "remember": True, "subColor": "#FFFFFF", "subBold": False, "subSize": 16, "confirm": False, "updates": False,
 }
 
 

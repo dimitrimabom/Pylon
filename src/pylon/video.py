@@ -5,6 +5,7 @@ Les rappels ctypes doivent rester référencés tant que le lecteur existe.
 import ctypes
 
 import vlc
+from pathlib import Path
 from PySide6.QtCore import Property, QObject, QRectF, QTimer, Qt, Signal, Slot
 from PySide6.QtGui import QColor, QImage, QPainter
 from PySide6.QtQuick import QQuickPaintedItem
@@ -61,13 +62,15 @@ class VideoItem(QQuickPaintedItem):
 
 
 class Player(QObject):
+    library = None      # pour retrouver les sous-titres associés
+    style_args = []     # style des sous-titres (réglages), appliqué au démarrage
     """Lecteur exposé à QML : état, position, volume, ouverture de fichier."""
 
     changed = Signal()
 
     def __init__(self):
         super().__init__()
-        self._instance = vlc.Instance("--no-xlib", "--quiet")
+        self._instance = vlc.Instance("--no-xlib", "--quiet", *Player.style_args)
         self._mp = self._instance.media_player_new()
         self._item = None
         self._refs = []
@@ -176,7 +179,11 @@ class Player(QObject):
     def _open_file(self, path):
         if path.startswith("file:///"):
             path = path[8:] if len(path) > 9 and path[9] == ":" else path[7:]
-        self._mp.set_media(self._instance.media_new(path))
+        media = self._instance.media_new(path)
+        srt = Player.library.subtitle_for(path) if Player.library else ""
+        if srt:
+            media.slaves_add(vlc.MediaSlaveType.subtitle, 4, Path(srt).as_uri())
+        self._mp.set_media(media)
         self._path = path
         self._title = path.replace("\\", "/").rsplit("/", 1)[-1]
         self._has_media = True

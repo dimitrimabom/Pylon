@@ -17,3 +17,4 @@ MiniPlayer 1.0 MiniPlayer.qml
 NewPlaylistDialog 1.0 NewPlaylistDialog.qml
 Onboarding 1.0 Onboarding.qml
 SettingsDialog 1.0 SettingsDialog.qml
+AddSubtitlesDialog 1.0 AddSubtitlesDialog.qml

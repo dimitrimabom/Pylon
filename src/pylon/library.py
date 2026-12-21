@@ -53,6 +53,7 @@ class Library(QObject):
             "CREATE TABLE IF NOT EXISTS media(path TEXT PRIMARY KEY, name TEXT, dir TEXT, kind TEXT,"
             " size INTEGER, mtime REAL, duration REAL DEFAULT 0, position REAL DEFAULT 0,"
             " last_played REAL DEFAULT 0, thumb TEXT DEFAULT '');"
+            "CREATE TABLE IF NOT EXISTS subs(video TEXT PRIMARY KEY, srt TEXT);"
             "CREATE TABLE IF NOT EXISTS playlists(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);"
             "CREATE TABLE IF NOT EXISTS playlist_items(pl_id INTEGER, path TEXT, pos INTEGER);")
         self._scanning = False
@@ -166,6 +167,51 @@ class Library(QObject):
             if n % 4 == 0 or n == len(todo):
                 self.reload()
                 self.changed.emit()
+
+    # --- sous-titres associés aux vidéos ---
+    @staticmethod
+    def _code(stem):
+        m = re.search(r"s(\d{1,2})[ ._-]?e(\d{1,3})", stem, re.I) or re.search(r"(\d{1,2})x(\d{1,3})", stem, re.I)
+        return (int(m.group(1)), int(m.group(2))) if m else None
+
+    @Slot(str, "QVariantList", result="QVariantList")
+    def matchSubtitles(self, folder, srts):
+        """Associe chaque vidéo du dossier à un fichier .srt (même nom, ou même code SxxExx)."""
+        folder = to_path(folder)
+        vids = sorted([r for r in self.rows if r["kind"] == "video" and
+                       (r["dir"] == folder or r["dir"].startswith(folder + os.sep))], key=lambda r: r["name"])
+        files = [to_path(str(s)) for s in srts]
+        if not files:   # par défaut : les sous-titres déjà présents à côté des vidéos
+            for d in sorted({v["dir"] for v in vids}):
+                try:
+                    files += [os.path.join(d, n) for n in sorted(os.listdir(d)) if n.lower().endswith((".srt", ".ass", ".ssa", ".vtt"))]
+                except OSError:
+                    pass
+        out = []
+        for v in vids:
+            stem = os.path.splitext(v["name"])[0].lower()
+            code = self._code(stem)
+            best = ""
+            for f in files:
+                fs = os.path.splitext(os.path.basename(f))[0].lower()
+                if fs == stem or fs.startswith(stem) or stem.startswith(fs) or (code and self._code(fs) == code):
+                    best = f
+                    break
+            out.append({"video": v["path"], "name": v["name"], "srt": best, "srtName": os.path.basename(best) if best else ""})
+        return out
+
+    @Slot("QVariantList")
+    def saveSubtitles(self, pairs):
+        with self._lock:
+            for p in pairs:
+                if p["srt"]:
+                    self._db.execute("INSERT OR REPLACE INTO subs(video,srt) VALUES(?,?)", (to_path(p["video"]), p["srt"]))
+            self._db.commit()
+
+    def subtitle_for(self, path):
+        with self._lock:
+            r = self._db.execute("SELECT srt FROM subs WHERE video=?", (to_path(path),)).fetchone()
+        return r[0] if r and os.path.exists(r[0]) else ""
 
     # --- playlists ---
     @Slot(str, "QVariantList", result=int)
