@@ -247,6 +247,7 @@ Window {
 
     ControlBar {
         id: controlBar
+        durationSec: Player.duration
         z: 10
         visible: win.inPlayer && (win.edgeMode ? win.uiBottom : win.uiShown)
         anchors.left: parent.left
@@ -344,15 +345,26 @@ Window {
     }
 
     // --- clavier ---
-    Shortcut { sequence: "Space"; enabled: win.inPlayer; onActivated: Player.toggle() }
+    // message à l'écran quand on utilise un raccourci
+    property string osdText: ""
+    function osd(t) { osdText = t; osdTimer.restart() }
+    Timer { id: osdTimer; interval: 1200; onTriggered: win.osdText = "" }
+    Rectangle {
+        visible: win.inPlayer && win.osdText !== ""
+        z: 20; anchors.horizontalCenter: parent.horizontalCenter; y: 70 * Theme.s
+        width: ot.implicitWidth + 28 * Theme.s; height: 34 * Theme.s; radius: 6 * Theme.s
+        color: Qt.rgba(0, 0, 0, 0.72)
+        Text { id: ot; anchors.centerIn: parent; text: win.osdText; color: "white"; font.pixelSize: Theme.textPx(9.5) }
+    }
+    Shortcut { sequence: "Space"; enabled: win.inPlayer; onActivated: { Player.toggle(); win.osd(Player.playing ? "Play" : "Pause") } }
     Shortcut { sequence: "F"; onActivated: titleBar.toggleFullscreen() }
     Shortcut { sequence: "Escape"; enabled: win.fullscreen; onActivated: win.showNormal() }
     Shortcut { sequence: "Ctrl+O"; onActivated: win.openFile() }
-    Shortcut { sequence: "Left"; onActivated: Player.seekBy(-5000) }
-    Shortcut { sequence: "Right"; onActivated: Player.seekBy(5000) }
-    Shortcut { sequence: "Up"; onActivated: Player.setVolume(Math.min(1, Player.volume + 0.05)) }
-    Shortcut { sequence: "Down"; onActivated: Player.setVolume(Math.max(0, Player.volume - 0.05)) }
-    Shortcut { sequence: "M"; onActivated: Player.toggleMute() }
+    Shortcut { sequence: "Left"; onActivated: { Player.seekBy(-5000); win.osd("−5 s") } }
+    Shortcut { sequence: "Right"; onActivated: { Player.seekBy(5000); win.osd("+5 s") } }
+    Shortcut { sequence: "Up"; onActivated: { Player.setVolume(Math.min(1, Player.volume + 0.05)); win.osd("Volume " + Math.round(Math.min(1, Player.volume + 0.05) * 100) + " %") } }
+    Shortcut { sequence: "Down"; onActivated: { Player.setVolume(Math.max(0, Player.volume - 0.05)); win.osd("Volume " + Math.round(Math.max(0, Player.volume - 0.05) * 100) + " %") } }
+    Shortcut { sequence: "M"; onActivated: { Player.toggleMute(); win.osd("Mute") } }
     Shortcut { sequence: "L"; onActivated: Settings.set("theme", Theme.light ? "dark" : "light") }
 
     FileDialog {

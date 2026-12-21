@@ -9,6 +9,7 @@ Item {
     property real volume: 0.35
     property string timeCurrent: "00:00:00"
     property string timeTotal: "00:00:00"
+    property real durationSec: 0
     signal playClicked
     signal prevClicked
     signal nextClicked
@@ -54,6 +55,7 @@ Item {
         SeekBar {
             Layout.fillWidth: true
             value: root.position
+            duration: root.durationSec
             onMoved: (v) => root.seekMoved(v)
         }
         Gap { g: 9 }
