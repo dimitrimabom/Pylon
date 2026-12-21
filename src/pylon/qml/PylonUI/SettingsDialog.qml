@@ -11,6 +11,15 @@ Rectangle {
     z: 140
     MouseArea { anchors.fill: parent; hoverEnabled: true }
 
+    // le design de ces écrans est plus « gros » que celui du lecteur : on agrandit tout le contenu avec la fenêtre
+    readonly property real k: Math.max(1, root.width / 950)
+    Item {
+        id: inner
+        width: root.width / root.k
+        height: root.height / root.k
+        scale: root.k
+        transformOrigin: Item.TopLeft
+
     readonly property var pages: [
         { group: "App" },
         { id: "general", label: "General", glyph: Glyphs.settings, ready: true },
@@ -60,7 +69,7 @@ Rectangle {
         Column {
             x: 5 * Theme.s; y: 42 * Theme.s; width: parent.width - 10 * Theme.s
             Repeater {
-                model: root.pages
+                model: inner.pages
                 Item {
                     width: parent.width; height: modelData.group ? 26 * Theme.s : 29 * Theme.s
                     readonly property bool sel: modelData.id === root.page
@@ -83,7 +92,7 @@ Rectangle {
     // ---- barre de titre + fermer ----
     Rectangle {
         x: 160 * Theme.s; y: 0; width: parent.width - x; height: 30 * Theme.s; color: "#0f0f0f"
-        Text { x: 12 * Theme.s; anchors.verticalCenter: parent.verticalCenter; text: root.titles[root.page] || ""; color: "#c8c8c8"; font.pixelSize: Theme.textPx(9) }
+        Text { x: 12 * Theme.s; anchors.verticalCenter: parent.verticalCenter; text: inner.titles[root.page] || ""; color: "#c8c8c8"; font.pixelSize: Theme.textPx(9) }
         IconButton { anchors.right: parent.right; anchors.rightMargin: 12 * Theme.s; anchors.verticalCenter: parent.verticalCenter
                      vw: 8; vh: 8; strokePath: Glyphs.close; onClicked: root.closed() }
     }
@@ -97,7 +106,7 @@ Rectangle {
             x: 12 * Theme.s; y: 12 * Theme.s; width: parent.width - 24 * Theme.s; spacing: 0
 
             Repeater {
-                model: root.page === "library" ? [] : (root.content[root.page] || [])
+                model: root.page === "library" ? [] : (inner.content[root.page] || [])
                 Item {
                     width: col.width; height: modelData.sec ? 30 * Theme.s : 32 * Theme.s
                     Text { visible: !!modelData.sec; anchors.verticalCenter: parent.verticalCenter; text: modelData.sec || ""; color: "#dcdcdc"; font.pixelSize: Theme.textPx(9.4) }
@@ -193,4 +202,5 @@ Rectangle {
             }
         }
     }
+}
 }

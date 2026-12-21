@@ -11,6 +11,15 @@ Rectangle {
     z: 150
     MouseArea { anchors.fill: parent; hoverEnabled: true }   // bloque ce qui est dessous
 
+    // le design de ces écrans est plus « gros » que celui du lecteur : on agrandit tout le contenu avec la fenêtre
+    readonly property real k: Math.max(1, root.width / 950)
+    Item {
+        id: inner
+        width: root.width / root.k
+        height: root.height / root.k
+        scale: root.k
+        transformOrigin: Item.TopLeft
+
     readonly property color fg: "#d8d8d8"
     readonly property color dim: "#8f8f8f"
     property string folder: ""
@@ -38,29 +47,29 @@ Rectangle {
         Icon { id: logo; x: (parent.width - width) / 2; y: parent.height * 0.12; vw: 120; vh: 120; scale: 0.55; transformOrigin: Item.Top
                strokeWidth: 7; strokePath: Glyphs.pylon; color: Theme.accent }
         Text { y: parent.height * 0.40; width: parent.width; horizontalAlignment: Text.AlignHCenter
-               text: "Welcome to Pylon!"; color: root.fg; font.pixelSize: Theme.textPx(17); font.weight: Font.Light }
+               text: "Welcome to Pylon!"; color: inner.fg; font.pixelSize: Theme.textPx(17); font.weight: Font.Light }
         Text { x: parent.width * 0.23; y: parent.height * 0.52; width: parent.width * 0.54; wrapMode: Text.WordWrap
                text: "Pylon is a media player for your videos and music. It plays most multimedia files and keeps your library, playlists and progress in one place."
-               color: root.dim; font.pixelSize: Theme.textPx(8.6); lineHeight: 1.4 }
-        Text { x: parent.width * 0.23; y: parent.height * 0.68; text: "Choose a Media Folder to get started with"; color: root.dim; font.pixelSize: Theme.textPx(7.4) }
+               color: inner.dim; font.pixelSize: Theme.textPx(8.6); lineHeight: 1.4 }
+        Text { x: parent.width * 0.23; y: parent.height * 0.68; text: "Choose a Media Folder to get started with"; color: inner.dim; font.pixelSize: Theme.textPx(7.4) }
         Rectangle {
             x: parent.width * 0.23; y: parent.height * 0.72; width: parent.width * 0.43; height: 21 * Theme.s
             radius: 3 * Theme.s; color: "#090909"; border.color: "#1c1c1c"
             Text { x: 9 * Theme.s; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideMiddle; width: parent.width - 18 * Theme.s
-                   text: root.folder || "~/Videos"; color: root.folder ? root.fg : "#cfcfcf"; font.pixelSize: Theme.textPx(8.4) }
+                   text: inner.folder || "~/Videos"; color: inner.folder ? inner.fg : "#cfcfcf"; font.pixelSize: Theme.textPx(8.4) }
         }
         Btn { x: parent.width * 0.67; y: parent.height * 0.72; width: 62 * Theme.s; height: 21 * Theme.s; label: "Browse"; onClicked: dlg.open() }
         Btn { anchors.right: parent.right; anchors.rightMargin: parent.width * 0.075; anchors.bottom: parent.bottom
               anchors.bottomMargin: parent.height * 0.08; label: "Next"; primary: true
-              onClicked: { if (root.folder !== "") Library.addFolder(root.folder); root.step = 1 } }
+              onClicked: { if (inner.folder !== "") Library.addFolder(inner.folder); root.step = 1 } }
     }
-    FolderDialog { id: dlg; onAccepted: root.folder = selectedFolder.toString().replace("file:///", "") }
+    FolderDialog { id: dlg; onAccepted: inner.folder = selectedFolder.toString().replace("file:///", "") }
 
     // --- 1 : thème et couleur ---
     Item {
         anchors.fill: parent; visible: root.step === 1
         Text { y: parent.height * 0.22; width: parent.width; horizontalAlignment: Text.AlignHCenter
-               text: "Select your preferred theme and color."; color: root.dim; font.pixelSize: Theme.textPx(11.5) }
+               text: "Select your preferred theme and color."; color: inner.dim; font.pixelSize: Theme.textPx(11.5) }
         Row {
             anchors.horizontalCenter: parent.horizontalCenter; y: parent.height * 0.38; spacing: 56 * Theme.s
             Repeater {
@@ -78,7 +87,7 @@ Rectangle {
                         }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Settings.set("theme", modelData.id) }
                     }
-                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.n; color: root.dim; font.pixelSize: Theme.textPx(8.4) }
+                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.n; color: inner.dim; font.pixelSize: Theme.textPx(8.4) }
                 }
             }
         }
@@ -108,7 +117,7 @@ Rectangle {
     Item {
         anchors.fill: parent; visible: root.step === 2
         Text { y: parent.height * 0.07; width: parent.width; horizontalAlignment: Text.AlignHCenter
-               text: "Learn the basic keyboard shortcuts."; color: root.dim; font.pixelSize: Theme.textPx(11.5) }
+               text: "Learn the basic keyboard shortcuts."; color: inner.dim; font.pixelSize: Theme.textPx(11.5) }
         Grid {
             x: parent.width * 0.06; y: parent.height * 0.19; columns: 2; columnSpacing: parent.width * 0.06; rowSpacing: 17 * Theme.s
             Repeater {
@@ -119,8 +128,8 @@ Rectangle {
                     ["Switch Theme", ["L"]]
                 ]
                 Row {
-                    width: root.width * 0.44; height: 24 * Theme.s
-                    Text { width: parent.width * 0.52; anchors.verticalCenter: parent.verticalCenter; text: modelData[0]; color: root.dim; font.pixelSize: Theme.textPx(8.2) }
+                    width: inner.width * 0.44; height: 24 * Theme.s
+                    Text { width: parent.width * 0.52; anchors.verticalCenter: parent.verticalCenter; text: modelData[0]; color: inner.dim; font.pixelSize: Theme.textPx(8.2) }
                     Row {
                         spacing: 5 * Theme.s; anchors.verticalCenter: parent.verticalCenter
                         Repeater { model: modelData[1]; Key { label: modelData } }
@@ -129,7 +138,7 @@ Rectangle {
             }
         }
         Text { x: parent.width * 0.06; anchors.bottom: parent.bottom; anchors.bottomMargin: parent.height * 0.085
-               text: "Find the full list in the settings."; color: root.dim; font.pixelSize: Theme.textPx(8) }
+               text: "Find the full list in the settings."; color: inner.dim; font.pixelSize: Theme.textPx(8) }
         Row {
             anchors.right: parent.right; anchors.rightMargin: parent.width * 0.075; anchors.bottom: parent.bottom
             anchors.bottomMargin: parent.height * 0.08; spacing: 8 * Theme.s
@@ -137,4 +146,5 @@ Rectangle {
             Btn { label: "Finish"; primary: true; onClicked: { Settings.set("onboarded", true); root.finished() } }
         }
     }
+}
 }
