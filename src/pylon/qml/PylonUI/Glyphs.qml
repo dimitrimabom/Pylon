@@ -44,4 +44,6 @@ QtObject {
     readonly property string forward: "M3 8H13M8.5 3.5L13 8L8.5 12.5"
     readonly property string folderBig: "M2 4.5A1 1 0 0 1 3 3.5H6.5L8 5H13A1 1 0 0 1 14 6V12A1 1 0 0 1 13 13H3A1 1 0 0 1 2 12Z"
     readonly property string playFill: "M5 3L13 8L5 13Z"
+    // picture-in-picture, boîte 10 x 8
+    readonly property string pip: "M1 0.5H9A0.5 0.5 0 0 1 9.5 1V7A0.5 0.5 0 0 1 9 7.5H1A0.5 0.5 0 0 1 0.5 7V1A0.5 0.5 0 0 1 1 0.5ZM5.5 4H8.5V6.5H5.5Z"
 }

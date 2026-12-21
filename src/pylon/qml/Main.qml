@@ -48,6 +48,40 @@ Window {
         uiShown = true
         hideTimer.restart()
     }
+    // plein écran : les barres n'apparaissent que près des bords haut et bas, et disparaissent dès qu'on s'en éloigne
+    readonly property bool edgeMode: inPlayer && fullscreen
+    readonly property bool uiBusy: accentPopup.visible || audioMenu.visible || subMenu.visible || speedMenu.visible || held >= 0
+    function pointer(y) {
+        if (!edgeMode) { poke(); return }
+        var t = y < 62 * Theme.s, b = y > height - 82 * Theme.s
+        if (t || b || uiBusy) {
+            uiTop = t || uiBusy; uiBottom = b || uiBusy; uiShown = true; edgeTimer.stop()
+        } else edgeTimer.restart()
+    }
+    // test : simule le plein écran avec la souris au milieu, puis près du bas
+    Timer { running: openMenu === "edge"; interval: 800; onTriggered: { win.showFullScreen(); edgeStep.start() } }
+    Timer { id: edgeStep; interval: 1200; onTriggered: win.pointer(win.height - 20) }
+    property bool uiTop: false
+    property bool uiBottom: false
+    Timer { id: edgeTimer; interval: 250; onTriggered: if (win.edgeMode && !win.uiBusy) { win.uiShown = false; win.uiTop = false; win.uiBottom = false } }
+
+    // picture-in-picture : petite fenêtre toujours au-dessus des autres
+    property bool pip: false
+    property rect pipBack: Qt.rect(0, 0, 0, 0)
+    function togglePip() {
+        if (!pip) {
+            pipBack = Qt.rect(win.x, win.y, win.width, win.height)
+            if (win.visibility !== Window.Windowed) win.showNormal()
+            win.flags = win.flags | Qt.WindowStaysOnTopHint
+            win.width = 480; win.height = 300
+            win.x = Screen.desktopAvailableWidth - 500; win.y = Screen.desktopAvailableHeight - 340
+            pip = true
+        } else {
+            win.flags = win.flags & ~Qt.WindowStaysOnTopHint
+            win.x = pipBack.x; win.y = pipBack.y; win.width = pipBack.width; win.height = pipBack.height
+            pip = false
+        }
+    }
     function seekTo(v) {
         held = v
         holdTimer.restart()
@@ -68,26 +102,28 @@ Window {
     Timer {
         id: hideTimer
         interval: Settings.data.hideAfter * 1000
-        onTriggered: if (win.inPlayer && (win.fullscreen || Settings.data.autohide === "always") && Settings.data.autohide !== "never" && Player.playing && !accentPopup.visible && !audioMenu.visible && !subMenu.visible && !speedMenu.visible) win.uiShown = false
+        onTriggered: if (!win.edgeMode && win.inPlayer && (win.fullscreen || Settings.data.autohide === "always") && Settings.data.autohide !== "never" && Player.playing && !accentPopup.visible && !audioMenu.visible && !subMenu.visible && !speedMenu.visible) win.uiShown = false
     }
     Timer { id: holdTimer; interval: 600; onTriggered: win.held = -1 }
-    onFullscreenChanged: poke()
+    onFullscreenChanged: { if (fullscreen) { uiShown = false; uiTop = false; uiBottom = false } else poke() }
 
     Item {
         anchors.fill: parent
-        HoverHandler { onPointChanged: win.poke() }
+        HoverHandler { onPointChanged: win.pointer(point.position.y) }
     }
 
     TitleBar {
         id: titleBar
+        z: 10
         width: parent.width
         win: win
         title: win.title
         libraryMode: !win.inPlayer
-        visible: win.uiShown
+        visible: win.edgeMode ? win.uiTop : win.uiShown
         menuOpen: accentPopup.visible
         onMenuClicked: accentPopup.open()
         onSidebarClicked: win.showLibrary()
+        onPipClicked: win.togglePip()
     }
 
     LibraryView {
@@ -122,10 +158,10 @@ Window {
     Rectangle {
         id: stage
         visible: win.inPlayer
-        x: 5 * Theme.s
-        y: win.uiShown ? titleBar.height : 5 * Theme.s
-        width: parent.width - 10 * Theme.s - (win.showPanel ? sidePanel.width + 5 * Theme.s : 0)
-        height: parent.height - y - (win.uiShown ? controlBar.height : 5 * Theme.s)
+        x: win.edgeMode ? 0 : 5 * Theme.s
+        y: (win.uiShown && !win.edgeMode) ? titleBar.height : (win.edgeMode ? 0 : 5 * Theme.s)
+        width: parent.width - (win.edgeMode ? 0 : 10 * Theme.s) - (win.showPanel ? sidePanel.width + 5 * Theme.s : 0)
+        height: parent.height - y - ((win.uiShown && !win.edgeMode) ? controlBar.height : (win.edgeMode ? 0 : 5 * Theme.s))
         radius: 4 * Theme.s
         color: Theme.stageBg
         clip: true
@@ -211,7 +247,8 @@ Window {
 
     ControlBar {
         id: controlBar
-        visible: win.inPlayer && win.uiShown
+        z: 10
+        visible: win.inPlayer && (win.edgeMode ? win.uiBottom : win.uiShown)
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
@@ -301,7 +338,7 @@ Window {
         onAccepted: Player.addSubtitleFile(selectedFile.toString())
     }
     Timer {
-        running: openMenu !== ""
+        running: openMenu === "audio" || openMenu === "subs" || openMenu === "speed"
         interval: 3200
         onTriggered: openMenu === "audio" ? win.openAudioMenu() : (openMenu === "subs" ? win.openSubMenu() : win.openSpeedMenu())
     }

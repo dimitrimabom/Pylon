@@ -12,6 +12,7 @@ Item {
     property bool libraryMode: false      // bibliothèque : on masque panneau, dossier et fil d'Ariane
     signal menuClicked
     signal sidebarClicked
+    signal pipClicked
 
     implicitHeight: 24 * Theme.s
 
@@ -95,6 +96,15 @@ Item {
     }
 
     // boutons de fenêtre (centres à 73, 51,5, 30 et 9 unités du bord droit)
+    IconButton {
+        visible: !root.libraryMode
+        anchors.right: parent.right
+        anchors.rightMargin: (95 - 5) * Theme.s
+        anchors.verticalCenter: parent.verticalCenter
+        vw: 10; vh: 8
+        strokePath: Glyphs.pip
+        onClicked: root.pipClicked()
+    }
     IconButton {
         anchors.right: parent.right
         anchors.rightMargin: (73 - 3.5) * Theme.s
