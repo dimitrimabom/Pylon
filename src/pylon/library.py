@@ -36,7 +36,10 @@ def find_ffmpeg():
     if found:
         return found
     link = Path(os.environ.get("LOCALAPPDATA", "")) / "Microsoft" / "WinGet" / "Links" / "ffmpeg.exe"
-    return str(link) if link.exists() else None
+    try:
+        return str(link) if link.exists() else None
+    except OSError:  # lien WinGet non « approuvé » (WinError 448) : on l'essaie quand même, les appels échouent proprement
+        return str(link)
 
 
 class Library(QObject):

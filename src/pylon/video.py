@@ -374,7 +374,7 @@ class Player(QObject):
         if not srt and self._path:
             base = Path(self._path).with_suffix("")
             for ext in (".srt", ".SRT"):
-                if Path(str(base) + ext).exists():
+                if os.path.exists(str(base) + ext):
                     srt = str(base) + ext
                     break
         if not srt:
