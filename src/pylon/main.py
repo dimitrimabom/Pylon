@@ -21,7 +21,7 @@ def main() -> int:
     folder = args[args.index("--add-folder") + 1] if "--add-folder" in args else ""
     section = args[args.index("--section") + 1] if "--section" in args else "home"
     browse = args[args.index("--browse") + 1] if "--browse" in args else ""
-    skip = {shot, "--shot", "--light", "--menu", menu, "--add-folder", folder, "--section", section, "--browse", browse}
+    skip = {shot, "--shot", "--light", "--menu", menu, "--add-folder", folder, "--section", section, "--browse", browse, "--library", "--playlist-test"}
     media = next((a for a in args if a not in skip), "")
 
     app = QGuiApplication(sys.argv)
@@ -34,6 +34,8 @@ def main() -> int:
     qmlRegisterSingletonInstance(Library, "Pylon", 1, 0, "Library", library)
     if folder:
         library.addFolder(folder)
+    if "--playlist-test" in args:
+        library.createPlaylist("Favoris", [r["path"] for r in library.rows[:3]])
     player = Player()
     qmlRegisterSingletonInstance(Player, "Pylon", 1, 0, "Player", player)
     engine = QQmlApplicationEngine()
@@ -41,7 +43,7 @@ def main() -> int:
     ctx = engine.rootContext()
     ctx.setContextProperty("shotPath", shot)  # vide = pas de capture
     ctx.setContextProperty("openMenu", menu)  # test : ouvre un menu (audio, subs, speed)
-    ctx.setContextProperty("startInPlayer", bool(media))
+    ctx.setContextProperty("startInPlayer", bool(media) and "--library" not in args)
     ctx.setContextProperty("startSection", section)
     ctx.setContextProperty("startBrowse", browse)
     ctx.setContextProperty("shotDelay", 5000 if (media or folder) else 1500)

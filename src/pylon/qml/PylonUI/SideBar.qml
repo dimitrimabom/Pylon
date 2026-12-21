@@ -16,7 +16,7 @@ Rectangle {
         { id: "videos", label: "Videos", glyph: Glyphs.videos, ready: true },
         { id: "music", label: "Music", glyph: Glyphs.music, ready: true },
         { id: "network", label: "Network", glyph: Glyphs.network, ready: false },
-        { id: "playlists", label: "Playlists", glyph: Glyphs.playlists, ready: false },
+        { id: "playlists", label: "Playlists", glyph: Glyphs.playlists, ready: true },
         { id: "recent", label: "Recent", glyph: Glyphs.recent, ready: true }
     ]
 

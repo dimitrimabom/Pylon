@@ -10,7 +10,8 @@ Popup {
     default property alias extra: extraCol.data
     signal picked(var id)
 
-    popupType: Popup.Item    // dessiné dans la fenêtre (visible aussi dans les captures)
+    popupType: Popup.Item
+    z: 100    // dessiné dans la fenêtre (visible aussi dans les captures)
     padding: 8 * Theme.s
     closePolicy: Popup.CloseOnPressOutside | Popup.CloseOnEscape
     width: 230 * Theme.s    // largeur fixe : évite une boucle de calcul entre le menu et ses lignes

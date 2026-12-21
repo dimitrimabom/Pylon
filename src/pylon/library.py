@@ -52,7 +52,9 @@ class Library(QObject):
             "CREATE TABLE IF NOT EXISTS folders(path TEXT PRIMARY KEY);"
             "CREATE TABLE IF NOT EXISTS media(path TEXT PRIMARY KEY, name TEXT, dir TEXT, kind TEXT,"
             " size INTEGER, mtime REAL, duration REAL DEFAULT 0, position REAL DEFAULT 0,"
-            " last_played REAL DEFAULT 0, thumb TEXT DEFAULT '');")
+            " last_played REAL DEFAULT 0, thumb TEXT DEFAULT '');"
+            "CREATE TABLE IF NOT EXISTS playlists(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);"
+            "CREATE TABLE IF NOT EXISTS playlist_items(pl_id INTEGER, path TEXT, pos INTEGER);")
         self._scanning = False
         self._ffmpeg = find_ffmpeg()
         self.rows = []
@@ -161,6 +163,51 @@ class Library(QObject):
                 self.reload()
                 self.changed.emit()
 
+    # --- playlists ---
+    @Slot(str, "QVariantList", result=int)
+    def createPlaylist(self, name, paths):
+        name = name.strip() or "Playlist"
+        with self._lock:
+            cur = self._db.execute("INSERT INTO playlists(name) VALUES(?)", (name,))
+            pid = cur.lastrowid
+            for i, p in enumerate(paths):
+                self._db.execute("INSERT INTO playlist_items(pl_id,path,pos) VALUES(?,?,?)", (pid, to_path(str(p)), i))
+            self._db.commit()
+        self.changed.emit()
+        return pid
+
+    @Slot(int, str)
+    def addToPlaylist(self, pid, path):
+        with self._lock:
+            n = self._db.execute("SELECT COUNT(*) FROM playlist_items WHERE pl_id=?", (pid,)).fetchone()[0]
+            self._db.execute("INSERT INTO playlist_items(pl_id,path,pos) VALUES(?,?,?)", (pid, to_path(path), n))
+            self._db.commit()
+        self.changed.emit()
+
+    @Slot(int)
+    def deletePlaylist(self, pid):
+        with self._lock:
+            self._db.execute("DELETE FROM playlists WHERE id=?", (pid,))
+            self._db.execute("DELETE FROM playlist_items WHERE pl_id=?", (pid,))
+            self._db.commit()
+        self.changed.emit()
+
+    @Slot(result="QVariantList")
+    def playlists(self):
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT p.id,p.name,(SELECT COUNT(*) FROM playlist_items i WHERE i.pl_id=p.id) FROM playlists p ORDER BY p.name").fetchall()
+        return [{"id": r[0], "name": r[1], "count": r[2]} for r in rows]
+
+    def playlist_name(self, pid):
+        with self._lock:
+            r = self._db.execute("SELECT name FROM playlists WHERE id=?", (pid,)).fetchone()
+        return r[0] if r else ""
+
+    def playlist_paths(self, pid):
+        with self._lock:
+            return [r[0] for r in self._db.execute("SELECT path FROM playlist_items WHERE pl_id=? ORDER BY pos", (pid,))]
+
     # --- progression de lecture ---
     @Slot(str, float, float)
     def saveProgress(self, path, position, duration):
@@ -242,6 +289,20 @@ class EntryModel(QAbstractListModel):
         elif m == "listen":
             out = [self._entry(r) for r in sorted((r for r in rows if r["kind"] == "audio" and r["last_played"] > 0),
                                                    key=lambda r: -r["last_played"])[:12]]
+        elif m == "playlists":
+            if not self._path:
+                out = [{"name": f"{pl['name']}  ({pl['count']})", "path": f"pl:{pl['id']}", "kind": "playlist", "thumb": "", "progress": 0.0}
+                       for pl in lib.playlists()]
+            else:
+                by = {r["path"]: r for r in rows}
+                for p in lib.playlist_paths(int(self._path[3:])):
+                    r = by.get(p)
+                    if r:
+                        out.append(self._entry(r))
+                    elif os.path.exists(p):
+                        ext = os.path.splitext(p)[1].lower()
+                        out.append({"name": os.path.basename(p), "path": p, "kind": "audio" if ext in AUDIO_EXT else "video",
+                                    "thumb": "", "progress": 0.0})
         else:  # browse
             if not self._path:
                 out = [{"name": os.path.basename(p) or p, "path": p, "kind": "folder", "thumb": "", "progress": 0.0}
@@ -262,6 +323,10 @@ class EntryModel(QAbstractListModel):
             f = self._filter.lower()
             out = [e for e in out if f in e["name"].lower()]
         return out
+
+    @Slot(result="QVariantList")
+    def mediaPaths(self):
+        return [e["path"] for e in self._items if e["kind"] in ("video", "audio")]
 
     @Slot()
     def refresh(self):
@@ -298,6 +363,11 @@ class EntryModel(QAbstractListModel):
             self.refresh()
 
     def _crumbs(self):
+        if self._mode == "playlists":
+            out = [{"name": "Playlists", "path": ""}]
+            if self._path.startswith("pl:"):
+                out.append({"name": EntryModel.library.playlist_name(int(self._path[3:])), "path": self._path})
+            return out
         out = [{"name": "Videos", "path": ""}]
         if not self._path:
             return out

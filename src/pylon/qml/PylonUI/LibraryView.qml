@@ -7,22 +7,25 @@ Item {
     property string section: "home"      // home, videos, music, recent
     property string playingPath: ""
     property bool gridMode: true
-    signal openMedia(string path)
+    signal openMedia(string path, var paths)
     signal addRequested
 
     EntryModel { id: browseModel; mode: "browse"; Component.onCompleted: refresh() }
     EntryModel { id: musicModel; mode: "music"; Component.onCompleted: refresh() }
     EntryModel { id: recentModel; mode: "recent"; Component.onCompleted: refresh() }
+    EntryModel { id: playlistModel; mode: "playlists"; Component.onCompleted: refresh() }
     EntryModel { id: continueModel; mode: "continue"; Component.onCompleted: refresh() }
     EntryModel { id: listenModel; mode: "listen"; Component.onCompleted: refresh() }
 
     function browseTo(p) { section = "videos"; browseModel.open(p) }
 
-    readonly property var active: section === "videos" ? browseModel : (section === "music" ? musicModel : recentModel)
+    readonly property var active: section === "videos" ? browseModel : (section === "playlists" ? playlistModel : (section === "music" ? musicModel : recentModel))
+    readonly property var nav: section === "playlists" ? playlistModel : browseModel
+    readonly property bool navSection: section === "videos" || section === "playlists"
     readonly property bool isHome: section === "home"
-    readonly property string title: ({ home: "Home", videos: "Videos", music: "Music", recent: "Recent" })[section]
+    readonly property string title: ({ home: "Home", videos: "Videos", music: "Music", recent: "Recent", playlists: "Playlists" })[section]
 
-    onSectionChanged: { search.text = ""; browseModel.filter = ""; musicModel.filter = ""; recentModel.filter = "" }
+    onSectionChanged: { search.text = ""; browseModel.filter = ""; musicModel.filter = ""; recentModel.filter = ""; playlistModel.filter = "" }
 
     Rectangle { anchors.fill: parent; color: Theme.libBg }
 
@@ -53,18 +56,18 @@ Item {
                 id: nav
                 spacing: 12 * Theme.s
                 anchors.verticalCenter: parent.verticalCenter
-                visible: root.section === "videos"
+                visible: root.navSection
                 IconButton {
                     vw: 16; vh: 16; strokeWidth: 1.2
                     strokePath: Glyphs.back
-                    opacity: browseModel.canBack ? 1 : 0.35
-                    onClicked: browseModel.back()
+                    opacity: root.nav.canBack ? 1 : 0.35
+                    onClicked: root.nav.back()
                 }
                 IconButton {
                     vw: 16; vh: 16; strokeWidth: 1.2
                     strokePath: Glyphs.forward
-                    opacity: browseModel.canForward ? 1 : 0.35
-                    onClicked: browseModel.forward()
+                    opacity: root.nav.canForward ? 1 : 0.35
+                    onClicked: root.nav.forward()
                 }
             }
             Row {
@@ -72,24 +75,24 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 6 * Theme.s
                 Repeater {
-                    model: root.section === "videos" ? browseModel.crumbs : [{ name: root.title, path: "" }]
+                    model: root.navSection ? root.nav.crumbs : [{ name: root.title, path: "" }]
                     delegate: Row {
                         spacing: 6 * Theme.s
                         Text {
                             text: modelData.name
                             anchors.verticalCenter: parent.verticalCenter
                             font.pixelSize: Theme.textPx(9)
-                            font.bold: index === (root.section === "videos" ? browseModel.crumbs.length : 1) - 1
-                            color: index === (root.section === "videos" ? browseModel.crumbs.length : 1) - 1 ? Theme.libBright : Theme.libText
+                            font.bold: index === (root.navSection ? root.nav.crumbs.length : 1) - 1
+                            color: index === (root.navSection ? root.nav.crumbs.length : 1) - 1 ? Theme.libBright : Theme.libText
                             MouseArea {
                                 anchors.fill: parent
-                                enabled: root.section === "videos"
+                                enabled: root.navSection
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: browseModel.open(modelData.path)
+                                onClicked: root.nav.open(modelData.path)
                             }
                         }
                         Text {
-                            visible: root.section === "videos" && index < browseModel.crumbs.length - 1
+                            visible: root.navSection && index < root.nav.crumbs.length - 1
                             anchors.verticalCenter: parent.verticalCenter
                             text: "▸"
                             font.pixelSize: Theme.textPx(5)
@@ -110,6 +113,13 @@ Item {
                     text: root.active.count + " items"
                     font.pixelSize: Theme.textPx(7.6)
                     color: Theme.libText
+                }
+                IconButton {
+                    visible: root.section === "playlists" && root.nav.path === ""
+                    anchors.verticalCenter: parent.verticalCenter
+                    vw: 16; vh: 16; strokeWidth: 1.2
+                    strokePath: Glyphs.add
+                    onClicked: newPlaylist.open()
                 }
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
@@ -191,7 +201,8 @@ Item {
                         thumb: model.thumb
                         progress: model.progress
                         current: model.path === root.playingPath
-                        onActivated: model.kind === "folder" ? browseModel.open(model.path) : root.openMedia(model.path)
+                        onActivated: (model.kind === "folder" || model.kind === "playlist") ? root.nav.open(model.path) : root.openMedia(model.path, root.active.mediaPaths())
+                        onContextRequested: (x, y) => root.showContext(model, mapToItem(root, x, y))
                     }
                 }
             }
@@ -219,7 +230,7 @@ Item {
                             model: continueModel
                             delegate: MediaTile {
                                 name: model.name; kind: model.kind; thumb: model.thumb; progress: model.progress
-                                onActivated: root.openMedia(model.path)
+                                onActivated: root.openMedia(model.path, [model.path])
                             }
                         }
                     }
@@ -236,7 +247,7 @@ Item {
                             delegate: MediaTile {
                                 square: true
                                 name: model.name; kind: model.kind; thumb: model.thumb; progress: model.progress
-                                onActivated: root.openMedia(model.path)
+                                onActivated: root.openMedia(model.path, [model.path])
                             }
                         }
                     }
@@ -244,4 +255,38 @@ Item {
             }
         }
     }
+
+    // --- menu clic droit : lire, ajouter à une playlist, supprimer une playlist ---
+    property var ctxEntry: null
+    function showContext(entry, pt) {
+        var e = { kind: entry.kind, path: entry.path, name: entry.name }
+        ctxEntry = e
+        var items = []
+        if (e.kind === "playlist") {
+            items.push({ id: "del", name: "Supprimer la playlist", current: false })
+        } else if (e.kind !== "folder") {
+            items.push({ id: "play", name: "Lire", current: false })
+            var pls = Library.playlists()
+            for (var i = 0; i < pls.length; i++)
+                items.push({ id: "pl:" + pls[i].id, name: "Ajouter à « " + pls[i].name + " »", current: false })
+            items.push({ id: "new", name: "Nouvelle playlist…", current: false })
+        } else return
+        ctxMenu.items = items
+        ctxMenu.open()
+        ctxMenu.x = Math.min(pt.x, root.width - ctxMenu.width - 8)
+        ctxMenu.y = Math.min(pt.y, root.height - ctxMenu.implicitHeight - 8)
+    }
+    PopupMenu {
+        id: ctxMenu
+        heading: root.ctxEntry ? root.ctxEntry.name : ""
+        onPicked: (id) => {
+            var e = root.ctxEntry
+            if (id === "play") root.openMedia(e.path, [e.path])
+            else if (id === "del") Library.deletePlaylist(parseInt(e.path.substring(3)))
+            else if (id === "new") newPlaylist.openWith(e.path)
+            else if (id.indexOf("pl:") === 0) Library.addToPlaylist(parseInt(id.substring(3)), e.path)
+        }
+    }
+    Timer { running: openMenu === "newpl"; interval: 1500; onTriggered: newPlaylist.open() }
+    NewPlaylistDialog { id: newPlaylist; function openWith(p) { open(); files = [p] } }
 }

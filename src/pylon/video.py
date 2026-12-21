@@ -80,10 +80,13 @@ class Player(QObject):
         self._rate = 1.0
         self._title = ""
         self._path = ""
+        self._queue = []
+        self._qi = -1
+        self._ended_handled = True
         self._mp.audio_set_volume(self._volume)
         self._timer = QTimer(self)
         self._timer.setInterval(200)
-        self._timer.timeout.connect(self.changed)
+        self._timer.timeout.connect(self._tick)
         self._timer.start()
 
     # --- branchement de l'élément vidéo ---
@@ -109,10 +112,68 @@ class Player(QObject):
         self._mp.video_set_format_callbacks(fmt_vlc, cleanup_cb)
 
     # --- actions ---
+    def _tick(self):
+        if not self._closed and self._has_media:
+            ended = self._mp.get_state() == vlc.State.Ended
+            if ended and not self._ended_handled:
+                self._ended_handled = True
+                if self._qi + 1 < len(self._queue):
+                    self._play_index(self._qi + 1)
+            elif not ended:
+                self._ended_handled = False
+        self.changed.emit()
+
+    # --- file de lecture ---
+    def _play_index(self, i):
+        self._qi = i
+        self._open_file(self._queue[i])
+
+    @Slot("QVariantList", int)
+    def playQueue(self, paths, index):
+        if self._closed or not paths:
+            return
+        self._queue = [str(p) for p in paths]
+        self._play_index(max(0, min(index, len(self._queue) - 1)))
+
+    @Slot()
+    def next(self):
+        if self._closed:
+            return
+        if self._qi + 1 < len(self._queue):
+            self._play_index(self._qi + 1)
+        else:
+            self.seekBy(10000)
+
+    @Slot()
+    def previous(self):
+        if self._closed:
+            return
+        if self._has_media and self._mp.get_time() > 3000 or self._qi <= 0:
+            self._mp.set_time(0)
+            self.changed.emit()
+        else:
+            self._play_index(self._qi - 1)
+
+    @Slot()
+    def stop(self):
+        if self._closed:
+            return
+        self._mp.stop()
+        self._has_media = False
+        self._path = self._title = ""
+        if self._item:
+            self._item.clear()
+        self.changed.emit()
+
     @Slot(str)
     def open(self, path):
         if self._closed:
             return
+        self._queue = [path]
+        self._qi = 0
+        self._open_file(path)
+
+    def _open_file(self, path):
         if path.startswith("file:///"):
             path = path[8:] if len(path) > 9 and path[9] == ":" else path[7:]
         self._mp.set_media(self._instance.media_new(path))

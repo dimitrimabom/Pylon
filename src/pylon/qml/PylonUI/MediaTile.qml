@@ -12,6 +12,7 @@ Item {
     property bool square: false         // pochette carrée (musique, accueil)
     property bool current: false
     signal activated
+    signal contextRequested(real x, real y)
 
     readonly property real tileW: 185 * Theme.s
     readonly property real tileH: (square ? 117 : 104) * Theme.s
@@ -41,7 +42,7 @@ Item {
             vw: 16; vh: 16
             scale: root.grid ? 2.4 : 0.8
             strokeWidth: 1
-            strokePath: root.kind === "folder" ? Glyphs.folderBig : (root.kind === "audio" ? Glyphs.music : Glyphs.videos)
+            strokePath: (root.kind === "folder" || root.kind === "playlist") ? (root.kind === "playlist" ? Glyphs.playlists : Glyphs.folderBig) : (root.kind === "audio" ? Glyphs.music : Glyphs.videos)
             color: root.kind === "audio" ? Theme.musicFg : Theme.libText
         }
         Rectangle {
@@ -71,6 +72,7 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: root.activated()
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onClicked: (m) => m.button === Qt.RightButton ? root.contextRequested(m.x, m.y) : root.activated()
     }
 }

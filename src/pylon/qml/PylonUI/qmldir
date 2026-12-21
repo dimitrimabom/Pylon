@@ -13,3 +13,5 @@ Stepper 1.0 Stepper.qml
 SideBar 1.0 SideBar.qml
 MediaTile 1.0 MediaTile.qml
 LibraryView 1.0 LibraryView.qml
+MiniPlayer 1.0 MiniPlayer.qml
+NewPlaylistDialog 1.0 NewPlaylistDialog.qml

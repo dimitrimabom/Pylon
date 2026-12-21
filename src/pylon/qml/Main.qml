@@ -19,14 +19,14 @@ Window {
     // écran courant : « library » (parcourir) ou « player » (regarder)
     property string screen: startInPlayer ? "player" : "library"
     readonly property bool inPlayer: screen === "player"
-    function playMedia(path) {
-        Player.open(path)
+    function playMedia(path, paths) {
+        if (paths && paths.length > 0 && paths.indexOf(path) >= 0) Player.playQueue(paths, paths.indexOf(path))
+        else Player.open(path)
         screen = "player"
         poke()
     }
     function showLibrary() {
         if (Player.hasMedia) Library.saveProgress(Player.path, Player.position * Player.duration, Player.duration)
-        if (Player.playing) Player.toggle()
         uiShown = true
         screen = "library"
     }
@@ -88,7 +88,7 @@ Window {
         height: parent.height - y
         playingPath: Player.path
         section: startSection
-        onOpenMedia: (path) => win.playMedia(path)
+        onOpenMedia: (path, paths) => win.playMedia(path, paths)
         onAddRequested: folderDialog.open()
         Component.onCompleted: if (startBrowse !== "") browseTo(startBrowse)
     }
@@ -145,19 +145,46 @@ Window {
             font.pixelSize: Theme.textPx(8)
         }
 
-        VideoItem {
-            id: video
-            objectName: "video"
-            anchors.fill: parent
-            visible: Player.hasMedia
-        }
+    }
 
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: (win.fullscreen && !win.uiShown) ? Qt.BlankCursor : Qt.ArrowCursor
-            onClicked: Player.hasMedia ? Player.toggle() : win.openFile()
-            onDoubleClicked: titleBar.toggleFullscreen()
+    // la vidéo se déplace : plein cadre dans le lecteur, dans la carte du mini-lecteur sinon
+    readonly property bool videoShown: Player.hasMedia && (win.inPlayer || mini.visible)
+    readonly property real vx: win.inPlayer ? stage.x : mini.x + mini.previewX
+    readonly property real vy: win.inPlayer ? stage.y : mini.y + mini.previewY
+    readonly property real vw: win.inPlayer ? stage.width : mini.previewW
+    readonly property real vh: win.inPlayer ? stage.height : mini.previewH
+
+    VideoItem {
+        id: video
+        objectName: "video"
+        z: 3
+        visible: win.videoShown
+        x: win.vx; y: win.vy; width: win.vw; height: win.vh
+    }
+    MouseArea {
+        z: 4
+        visible: win.videoShown
+        x: win.vx; y: win.vy; width: win.vw; height: win.vh
+        cursorShape: (win.fullscreen && !win.uiShown) ? Qt.BlankCursor : Qt.ArrowCursor
+        onClicked: win.inPlayer ? Player.toggle() : win.screen = "player"
+        onDoubleClicked: if (win.inPlayer) titleBar.toggleFullscreen()
+    }
+
+    MiniPlayer {
+        id: mini
+        z: 2
+        visible: !win.inPlayer && Player.hasMedia
+        x: parent.width - width - 7 * Theme.s
+        y: parent.height - height - 7 * Theme.s
+        title: Player.title
+        folderName: {
+            var p = Player.path.replace(/\\/g, "/").split("/")
+            return p.length > 1 ? p[p.length - 2] : ""
         }
+        position: Player.position
+        playing: Player.playing
+        onToggle: Player.toggle()
+        onCloseClicked: Player.stop()
     }
 
     ControlBar {
@@ -175,8 +202,8 @@ Window {
         onSeekMoved: (v) => win.seekTo(v)
         onVolumeMoved: (v) => Player.setVolume(v)
         onMuteClicked: Player.toggleMute()
-        onPrevClicked: Player.seekBy(-10000)
-        onNextClicked: Player.seekBy(10000)
+        onPrevClicked: Player.previous()
+        onNextClicked: Player.next()
         onAudioClicked: win.openAudioMenu()
         onSubtitlesClicked: win.openSubMenu()
         onSettingsClicked: win.openSpeedMenu()
