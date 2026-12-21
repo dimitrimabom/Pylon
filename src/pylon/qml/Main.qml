@@ -22,6 +22,8 @@ Window {
     function playMedia(path, paths) {
         resumeAt = Library.savedPosition(path)
         if (resumeAt > 0) resumeTimer.restart()
+        var low = String(path).toLowerCase()
+        if (low.endsWith(".m3u") || low.endsWith(".m3u8")) { if (Player.loadM3u(path) > 0) { screen = "player"; poke() } return }
         if (paths && paths.length > 0 && paths.indexOf(path) >= 0) Player.playQueue(paths, paths.indexOf(path))
         else Player.open(path)
         if (Settings.data.speed !== 1.0) Player.setRate(Settings.data.speed)
@@ -62,6 +64,7 @@ Window {
     }
     // test : simule le plein écran avec la souris au milieu, puis près du bas
     Timer { running: openMenu === "edge"; interval: 800; onTriggered: { win.showFullScreen(); edgeStep.start() } }
+    Timer { running: openMenu === "open"; interval: 1500; onTriggered: win.openDialog() }
     Timer { id: edgeStep; interval: 1200; onTriggered: win.pointer(win.height - 20) }
     property bool uiTop: false
     property bool uiBottom: false
@@ -102,6 +105,7 @@ Window {
     property bool showQueue: startPanel === "queue"
     property bool showPanel: startPanel !== "" && startPanel !== "queue"
     function openFile() { fileDialog.open() }
+    function openDialog() { openDlg.open() }
 
     // réglages -> thème
     readonly property bool sysDark: Qt.styleHints.colorScheme !== Qt.Light
@@ -391,6 +395,7 @@ Window {
     Shortcut { sequence: "F"; onActivated: titleBar.toggleFullscreen() }
     Shortcut { sequence: "Escape"; enabled: win.fullscreen; onActivated: win.showNormal() }
     Shortcut { sequence: "Ctrl+O"; onActivated: win.openFile() }
+    Shortcut { sequence: "Ctrl+U"; onActivated: win.openDialog() }
     Shortcut { sequence: "Left"; onActivated: { Player.seekBy(-5000); win.osd("−5 s") } }
     Shortcut { sequence: "Right"; onActivated: { Player.seekBy(5000); win.osd("+5 s") } }
     Shortcut { sequence: "Up"; onActivated: { Player.setVolume(Math.min(1, Player.volume + 0.05)); win.osd("Volume " + Math.round(Math.min(1, Player.volume + 0.05) * 100) + " %") } }
@@ -405,6 +410,19 @@ Window {
         title: "Ouvrir une vidéo"
         nameFilters: ["Vidéos et musique (*.mp4 *.mkv *.avi *.mov *.webm *.wmv *.flv *.m4v *.ts *.mp3 *.flac *.ogg *.wav *.m4a *.aac)", "Tous les fichiers (*)"]
         onAccepted: win.playMedia(selectedFile.toString())
+    }
+
+    OpenDialog {
+        id: openDlg
+        onOpenFile: win.openFile()
+        onOpenUrl: (u) => win.playMedia(u)
+        onOpenList: listDialog.open()
+    }
+    FileDialog {
+        id: listDialog
+        title: "Ouvrir une liste de lecture"
+        nameFilters: ["Listes (*.m3u *.m3u8)"]
+        onAccepted: { if (Player.loadM3u(selectedFile.toString()) > 0) { win.screen = "player"; win.poke() } }
     }
 
     DropArea {
@@ -465,6 +483,12 @@ Window {
                 color: "#999999"
                 font.pixelSize: Theme.textPx(7.6)
                 MouseArea { anchors.fill: parent; onClicked: Settings.set("theme", Theme.light ? "dark" : "light") }
+            }
+            Text {
+                text: "Ouvrir un flux ou une liste… (Ctrl+U)"
+                color: "#999999"
+                font.pixelSize: Theme.textPx(7.6)
+                MouseArea { anchors.fill: parent; onClicked: { accentPopup.close(); win.openDialog() } }
             }
             Text {
                 text: "Ouvrir un fichier… (Ctrl+O)"

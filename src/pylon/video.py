@@ -217,6 +217,29 @@ class Player(QObject):
         self.queueChanged.emit()
         self._open_file(path)
 
+    @Slot(str, result=int)
+    def loadM3u(self, path):
+        """Charge une liste .m3u/.m3u8 dans la file ; renvoie le nombre d'éléments."""
+        if path.startswith("file:///"):
+            path = path[8:] if len(path) > 9 and path[9] == ":" else path[7:]
+        try:
+            txt = Path(path).read_text(encoding="utf-8-sig", errors="replace")
+        except OSError:
+            return 0
+        base = Path(path).parent
+        items = []
+        for ln in txt.splitlines():
+            ln = ln.strip()
+            if not ln or ln.startswith("#"):
+                continue
+            if "://" in ln or Path(ln).is_absolute():
+                items.append(ln)
+            else:
+                items.append(str(base / ln))
+        if items:
+            self.playQueue(items, 0)
+        return len(items)
+
     def _open_file(self, path):
         if path.startswith("file:///"):
             path = path[8:] if len(path) > 9 and path[9] == ":" else path[7:]

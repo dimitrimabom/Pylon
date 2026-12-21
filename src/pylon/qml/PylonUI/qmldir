@@ -20,3 +20,4 @@ SettingsDialog 1.0 SettingsDialog.qml
 AddSubtitlesDialog 1.0 AddSubtitlesDialog.qml
 SidePanel 1.0 SidePanel.qml
 QueuePanel 1.0 QueuePanel.qml
+OpenDialog 1.0 OpenDialog.qml

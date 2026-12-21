@@ -73,11 +73,13 @@ def main() -> int:
     window = engine.rootObjects()[0]
     player.attach(window.findChild(VideoItem, "video"))
     app.aboutToQuit.connect(player.shutdown)
-    if media and pn == "queue":  # test : charge tous les fichiers du dossier dans la file
+    if media and pn == "queue" and not media.lower().endswith((".m3u", ".m3u8")):  # test : charge tous les fichiers du dossier dans la file
         import os
         d0 = os.path.dirname(media)
         fl = sorted(os.path.join(d0, f) for f in os.listdir(d0) if f.endswith(".mp4"))
         player.playQueue(fl, fl.index(media))
+    elif media.lower().endswith((".m3u", ".m3u8")):
+        print("m3u:", player.loadM3u(media))
     elif media:
         player.open(media)
     return app.exec()
