@@ -7,16 +7,27 @@ Rectangle {
     id: root
     property string page: "general"
     signal closed
-    color: "#1c1c1c"
+    color: "#b3000000"          // fond assombri ; la fenêtre flotte au centre
     z: 140
-    MouseArea { anchors.fill: parent; hoverEnabled: true }
+    MouseArea { anchors.fill: parent; hoverEnabled: true; onClicked: root.closed() }
+    Keys.onEscapePressed: root.closed()
+    focus: visible
 
-    // le design de ces écrans est plus « gros » que celui du lecteur : on agrandit tout le contenu avec la fenêtre
-    readonly property real k: Math.max(1, root.width / 950)
+    // la fenêtre flottante : ~60 % de la largeur, ~78 % de la hauteur
+    readonly property real panelW: Math.max(520, Math.min(900, root.width * 0.6))
+    readonly property real panelH: Math.max(400, Math.min(720, root.height * 0.82))
+    readonly property real k: panelW / 820
+    Rectangle {
+        id: panel
+        anchors.centerIn: parent
+        width: root.panelW; height: root.panelH
+        radius: 8; color: "#1c1c1c"; border.color: "#333333"; clip: true
+        MouseArea { anchors.fill: parent }   // un clic dans la fenêtre ne la ferme pas
+
     Item {
         id: inner
-        width: root.width / root.k
-        height: root.height / root.k
+        width: panel.width / root.k
+        height: panel.height / root.k
         scale: root.k
         transformOrigin: Item.TopLeft
 
@@ -271,5 +282,6 @@ Rectangle {
             }
         }
     }
+}
 }
 }
