@@ -13,7 +13,7 @@ Window {
     minimumHeight: 420
     visible: true
     color: Theme.windowBg
-    title: player.hasMedia ? player.title : "Pylon"
+    title: Player.hasMedia ? Player.title : "Pylon"
     flags: Qt.Window | Qt.FramelessWindowHint
 
     // interface masquée : plein écran + lecture + souris immobile
@@ -35,14 +35,14 @@ Window {
     function seekTo(v) {
         held = v
         holdTimer.restart()
-        player.seek(v)
+        Player.seek(v)
     }
     function openFile() { fileDialog.open() }
 
     Timer {
         id: hideTimer
         interval: 2500
-        onTriggered: if (win.fullscreen && player.playing && !accentPopup.visible) win.uiShown = false
+        onTriggered: if (win.fullscreen && Player.playing && !accentPopup.visible) win.uiShown = false
     }
     Timer { id: holdTimer; interval: 600; onTriggered: win.held = -1 }
     onFullscreenChanged: poke()
@@ -75,7 +75,7 @@ Window {
         clip: true
 
         Rectangle {
-            visible: !player.hasMedia
+            visible: !Player.hasMedia
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
@@ -83,7 +83,7 @@ Window {
             color: Theme.ground
         }
         Icon {
-            visible: !player.hasMedia
+            visible: !Player.hasMedia
             anchors.centerIn: parent
             vw: 120; vh: 120
             strokePath: Glyphs.pylon
@@ -91,7 +91,7 @@ Window {
             color: Theme.watermark
         }
         Text {
-            visible: !player.hasMedia
+            visible: !Player.hasMedia
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
             anchors.bottomMargin: parent.height * 0.08
@@ -104,13 +104,13 @@ Window {
             id: video
             objectName: "video"
             anchors.fill: parent
-            visible: player.hasMedia
+            visible: Player.hasMedia
         }
 
         MouseArea {
             anchors.fill: parent
             cursorShape: (win.fullscreen && !win.uiShown) ? Qt.BlankCursor : Qt.ArrowCursor
-            onClicked: player.hasMedia ? player.toggle() : win.openFile()
+            onClicked: Player.hasMedia ? Player.toggle() : win.openFile()
             onDoubleClicked: titleBar.toggleFullscreen()
         }
     }
@@ -121,41 +121,41 @@ Window {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        playing: player.playing
-        position: win.held >= 0 ? win.held : player.position
-        volume: player.volume
-        timeCurrent: win.fmt((win.held >= 0 ? win.held : player.position) * player.duration)
-        timeTotal: win.fmt(player.duration)
-        onPlayClicked: player.toggle()
+        playing: Player.playing
+        position: win.held >= 0 ? win.held : Player.position
+        volume: Player.volume
+        timeCurrent: win.fmt((win.held >= 0 ? win.held : Player.position) * Player.duration)
+        timeTotal: win.fmt(Player.duration)
+        onPlayClicked: Player.toggle()
         onSeekMoved: (v) => win.seekTo(v)
-        onVolumeMoved: (v) => player.setVolume(v)
-        onMuteClicked: player.toggleMute()
-        onPrevClicked: player.seekBy(-10000)
-        onNextClicked: player.seekBy(10000)
+        onVolumeMoved: (v) => Player.setVolume(v)
+        onMuteClicked: Player.toggleMute()
+        onPrevClicked: Player.seekBy(-10000)
+        onNextClicked: Player.seekBy(10000)
     }
 
     // --- clavier ---
-    Shortcut { sequence: "Space"; onActivated: player.toggle() }
+    Shortcut { sequence: "Space"; onActivated: Player.toggle() }
     Shortcut { sequence: "F"; onActivated: titleBar.toggleFullscreen() }
     Shortcut { sequence: "Escape"; enabled: win.fullscreen; onActivated: win.showNormal() }
     Shortcut { sequence: "Ctrl+O"; onActivated: win.openFile() }
-    Shortcut { sequence: "Left"; onActivated: player.seekBy(-5000) }
-    Shortcut { sequence: "Right"; onActivated: player.seekBy(5000) }
-    Shortcut { sequence: "Up"; onActivated: player.setVolume(Math.min(1, player.volume + 0.05)) }
-    Shortcut { sequence: "Down"; onActivated: player.setVolume(Math.max(0, player.volume - 0.05)) }
-    Shortcut { sequence: "M"; onActivated: player.toggleMute() }
+    Shortcut { sequence: "Left"; onActivated: Player.seekBy(-5000) }
+    Shortcut { sequence: "Right"; onActivated: Player.seekBy(5000) }
+    Shortcut { sequence: "Up"; onActivated: Player.setVolume(Math.min(1, Player.volume + 0.05)) }
+    Shortcut { sequence: "Down"; onActivated: Player.setVolume(Math.max(0, Player.volume - 0.05)) }
+    Shortcut { sequence: "M"; onActivated: Player.toggleMute() }
     Shortcut { sequence: "L"; onActivated: Theme.light = !Theme.light }
 
     FileDialog {
         id: fileDialog
         title: "Ouvrir une vidéo"
         nameFilters: ["Vidéos et musique (*.mp4 *.mkv *.avi *.mov *.webm *.wmv *.flv *.m4v *.ts *.mp3 *.flac *.ogg *.wav *.m4a *.aac)", "Tous les fichiers (*)"]
-        onAccepted: player.open(selectedFile.toString())
+        onAccepted: Player.open(selectedFile.toString())
     }
 
     DropArea {
         anchors.fill: parent
-        onDropped: (d) => { if (d.hasUrls) player.open(d.urls[0].toString()) }
+        onDropped: (d) => { if (d.hasUrls) Player.open(d.urls[0].toString()) }
     }
 
     // outil de vérification : capture de la fenêtre (lancé avec --shot)
@@ -165,8 +165,8 @@ Window {
         onTriggered: win.contentItem.grabToImage(function (r) {
             r.saveToFile(shotPath)
             console.log("capture: " + shotPath + " " + win.width + "x" + win.height
-                        + " etat=" + player.state + " pos=" + player.position.toFixed(3)
-                        + " duree=" + player.duration.toFixed(1) + " images=" + video.frames)
+                        + " etat=" + Player.state + " pos=" + Player.position.toFixed(3)
+                        + " duree=" + Player.duration.toFixed(1) + " images=" + video.frames)
             Qt.quit()
         })
     }

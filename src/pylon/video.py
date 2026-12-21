@@ -74,6 +74,7 @@ class Player(QObject):
         self._volume = 70
         self._muted = False
         self._has_media = False
+        self._closed = False
         self._title = ""
         self._mp.audio_set_volume(self._volume)
         self._timer = QTimer(self)
@@ -106,6 +107,8 @@ class Player(QObject):
     # --- actions ---
     @Slot(str)
     def open(self, path):
+        if self._closed:
+            return
         if path.startswith("file:///"):
             path = path[8:] if len(path) > 9 and path[9] == ":" else path[7:]
         self._mp.set_media(self._instance.media_new(path))
@@ -117,6 +120,8 @@ class Player(QObject):
 
     @Slot()
     def toggle(self):
+        if self._closed:
+            return
         if not self._has_media:
             return
         if self._mp.get_state() == vlc.State.Ended:
@@ -128,6 +133,8 @@ class Player(QObject):
 
     @Slot(float)
     def seek(self, fraction):
+        if self._closed:
+            return
         if self._has_media:
             if self._mp.get_state() in (vlc.State.Ended, vlc.State.Stopped):
                 self._mp.play()
@@ -136,12 +143,16 @@ class Player(QObject):
 
     @Slot(int)
     def seekBy(self, ms):
+        if self._closed:
+            return
         if self._has_media:
             self._mp.set_time(max(0, self._mp.get_time() + ms))
             self.changed.emit()
 
     @Slot(float)
     def setVolume(self, fraction):
+        if self._closed:
+            return
         self._volume = int(max(0.0, min(1.0, fraction)) * 100)
         self._muted = False
         self._mp.audio_set_volume(self._volume)
@@ -149,12 +160,15 @@ class Player(QObject):
 
     @Slot()
     def toggleMute(self):
+        if self._closed:
+            return
         self._muted = not self._muted
         self._mp.audio_set_volume(0 if self._muted else self._volume)
         self.changed.emit()
 
     def shutdown(self):
         """Arrête libVLC avant la sortie de Python (sinon plantage à la fermeture)."""
+        self._closed = True
         self._timer.stop()
         self._mp.stop()
         self._mp.video_set_callbacks(None, None, None, None)
@@ -163,13 +177,13 @@ class Player(QObject):
 
     # --- propriétés lues par QML ---
     def _get_playing(self):
-        return self._mp.get_state() == vlc.State.Playing
+        return not self._closed and self._mp.get_state() == vlc.State.Playing
 
     def _get_position(self):
-        return max(0.0, self._mp.get_position()) if self._has_media else 0.0
+        return max(0.0, self._mp.get_position()) if self._has_media and not self._closed else 0.0
 
     def _get_duration(self):
-        return max(0, self._mp.get_length()) / 1000.0 if self._has_media else 0.0
+        return max(0, self._mp.get_length()) / 1000.0 if self._has_media and not self._closed else 0.0
 
     def _get_volume(self):
         return 0.0 if self._muted else self._volume / 100.0
@@ -180,4 +194,4 @@ class Player(QObject):
     volume = Property(float, _get_volume, notify=changed)
     hasMedia = Property(bool, lambda self: self._has_media, notify=changed)
     title = Property(str, lambda self: self._title, notify=changed)
-    state = Property(str, lambda self: str(self._mp.get_state()), notify=changed)
+    state = Property(str, lambda self: "closed" if self._closed else str(self._mp.get_state()), notify=changed)

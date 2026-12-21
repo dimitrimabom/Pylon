@@ -22,7 +22,7 @@ QtObject {
     readonly property string close: "M.5 .5l7 7M7.5 .5l-7 7"                                                                              // 8 x 8
 
     // barre de contrôles
-    readonly property string speaker: "M0 2.8h2.4L5.6.5v8L2.4 6.2H0z"                                                                    // 12 x 9 (plein)
+    readonly property string speaker: "M0.5 2.7V6.9L5.5 9.5V0.5Z M7.4 3.7V5.8 M9.2 3.1V6.4 M10.9 2V7.5"   // 12 x 10, contour + 3 barres (mesuré sur le design)
     readonly property string speakerWave: "M7.4 2.6a2.4 2.4 0 0 1 0 3.8"                                                                  // trait
     readonly property string audio: "M.5 4v1M2.8 2.5v4M5 .5v8M7.2 2v5M9.5 3.5v2"                                                          // 10 x 9
     readonly property string subtitles: "M2 .5H11A1.5 1.5 0 0 1 12.5 2V7A1.5 1.5 0 0 1 11 8.5H2A1.5 1.5 0 0 1 .5 7V2A1.5 1.5 0 0 1 2 .5zM3 4h2M6.5 4H10M3 6h3M7.5 6H10"  // 13 x 9

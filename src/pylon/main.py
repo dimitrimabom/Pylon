@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterType
+from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterSingletonInstance, qmlRegisterType
 
 from video import Player, VideoItem
 
@@ -24,10 +24,10 @@ def main() -> int:
     qmlRegisterType(VideoItem, "Pylon", 1, 0, "VideoItem")
 
     player = Player()
+    qmlRegisterSingletonInstance(Player, "Pylon", 1, 0, "Player", player)
     engine = QQmlApplicationEngine()
     engine.addImportPath(str(qml_dir))
     ctx = engine.rootContext()
-    ctx.setContextProperty("player", player)
     ctx.setContextProperty("shotPath", shot)  # vide = pas de capture
     ctx.setContextProperty("shotDelay", 4500 if media else 1500)
     engine.load(str(qml_dir / "Main.qml"))

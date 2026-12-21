@@ -60,10 +60,9 @@ Item {
         TimeText { text: root.timeTotal }
         Gap { g: 18 }
         IconButton {
-            vw: 12; vh: 9
-            fillPath: Glyphs.speaker
-            strokePath2: Glyphs.speakerWave
-            strokeWidth: 1.4
+            vw: 12; vh: 10
+            strokePath: Glyphs.speaker
+            strokeWidth: 1
             onClicked: root.muteClicked()
         }
         Gap { g: 5 }
