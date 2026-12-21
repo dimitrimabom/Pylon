@@ -54,6 +54,7 @@ class Library(QObject):
             " size INTEGER, mtime REAL, duration REAL DEFAULT 0, position REAL DEFAULT 0,"
             " last_played REAL DEFAULT 0, thumb TEXT DEFAULT '');"
             "CREATE TABLE IF NOT EXISTS bookmarks(id INTEGER PRIMARY KEY AUTOINCREMENT, video TEXT, secs REAL);"
+            "CREATE TABLE IF NOT EXISTS pins(path TEXT PRIMARY KEY);"
             "CREATE TABLE IF NOT EXISTS subs(video TEXT PRIMARY KEY, srt TEXT);"
             "CREATE TABLE IF NOT EXISTS playlists(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);"
             "CREATE TABLE IF NOT EXISTS playlist_items(pl_id INTEGER, path TEXT, pos INTEGER);")
@@ -68,6 +69,7 @@ class Library(QObject):
         with self._lock:
             cols = "path,name,dir,kind,size,mtime,duration,position,last_played,thumb"
             self.rows = [dict(zip(cols.split(","), r)) for r in self._db.execute(f"SELECT {cols} FROM media")]
+            self.pins = {r[0] for r in self._db.execute("SELECT path FROM pins")}
             self.roots = [r[0] for r in self._db.execute("SELECT path FROM folders ORDER BY path")]
 
     # --- dossiers ---
@@ -278,6 +280,22 @@ class Library(QObject):
             return 0.0
         return float(r[0])
 
+    # --- épingles ---
+    @Slot(str)
+    def togglePin(self, path):
+        p = to_path(path)
+        with self._lock:
+            if self._db.execute("SELECT 1 FROM pins WHERE path=?", (p,)).fetchone():
+                self._db.execute("DELETE FROM pins WHERE path=?", (p,))
+            else:
+                self._db.execute("INSERT INTO pins(path) VALUES(?)", (p,))
+            self._db.commit()
+        self.refreshSoon()
+
+    @Slot(str, result=bool)
+    def isPinned(self, path):
+        return to_path(path) in self.pins
+
     # --- signets ---
     @Slot(str, float)
     def addBookmark(self, path, secs):
@@ -317,7 +335,7 @@ class EntryModel(QAbstractListModel):
     """
 
     library = None   # fixé par main.py avant le chargement de QML
-    NAME, PATH, KIND, THUMB, PROGRESS = (Qt.UserRole + 1 + i for i in range(5))
+    NAME, PATH, KIND, THUMB, PROGRESS, PINNED, SIZE, DATE = (Qt.UserRole + 1 + i for i in range(8))
     modeChanged = Signal()
     pathChanged = Signal()
     filterChanged = Signal()
@@ -337,7 +355,8 @@ class EntryModel(QAbstractListModel):
 
     def roleNames(self):
         return {self.NAME: b"name", self.PATH: b"path", self.KIND: b"kind",
-                self.THUMB: b"thumb", self.PROGRESS: b"progress"}
+                self.THUMB: b"thumb", self.PROGRESS: b"progress", self.PINNED: b"pinned",
+                self.SIZE: b"size", self.DATE: b"date"}
 
     def rowCount(self, parent=QModelIndex()):
         return len(self._items)
@@ -347,13 +366,17 @@ class EntryModel(QAbstractListModel):
             return None
         it = self._items[index.row()]
         return {self.NAME: it["name"], self.PATH: it["path"], self.KIND: it["kind"],
-                self.THUMB: it["thumb"], self.PROGRESS: it["progress"]}.get(role)
+                self.THUMB: it["thumb"], self.PROGRESS: it["progress"], self.PINNED: it.get("pinned", False),
+                self.SIZE: it.get("size", ""), self.DATE: it.get("date", "")}.get(role)
 
     @staticmethod
     def _entry(r):
         thumb = r["thumb"] if r["thumb"] not in ("", "-") else ""
         prog = (r["position"] / r["duration"]) if r["duration"] > 0 and r["position"] > 0 else 0.0
-        return {"name": r["name"], "path": r["path"], "kind": r["kind"],
+        sz = r["size"]
+        size = (f"{sz / 1e9:.1f} GB" if sz >= 1e9 else f"{sz / 1e6:.0f} MB" if sz >= 1e6 else f"{sz / 1e3:.0f} KB")
+        return {"name": r["name"], "path": r["path"], "kind": r["kind"], "size": size,
+                "date": time.strftime("%Y-%m-%d", time.localtime(r["mtime"])) if r["mtime"] else "",
                 "thumb": QUrl.fromLocalFile(thumb).toString() if thumb else "", "progress": min(1.0, prog)}
 
     def _sorted(self, rows):
@@ -402,8 +425,11 @@ class EntryModel(QAbstractListModel):
                                     "thumb": "", "progress": 0.0})
         else:  # browse
             if not self._path:
-                out = [{"name": os.path.basename(p) or p, "path": p, "kind": "folder", "thumb": "", "progress": 0.0}
-                       for p in (lib.roots if lib else [])]
+                pins = sorted(lib.pins) if lib else []
+                out = [{"name": os.path.basename(p) or p, "path": p, "kind": "folder", "thumb": "", "progress": 0.0, "pinned": True}
+                       for p in pins if os.path.isdir(p)]
+                out += [{"name": os.path.basename(p) or p, "path": p, "kind": "folder", "thumb": "", "progress": 0.0}
+                        for p in (lib.roots if lib else []) if p not in pins]
             else:
                 prefix = self._path.rstrip("\\/") + os.sep
                 subs, files = {}, []
@@ -413,7 +439,7 @@ class EntryModel(QAbstractListModel):
                     elif r["dir"].startswith(prefix):
                         first = r["dir"][len(prefix):].split(os.sep)[0]
                         subs[first] = prefix + first
-                out = [{"name": n, "path": p, "kind": "folder", "thumb": "", "progress": 0.0}
+                out = [{"name": n, "path": p, "kind": "folder", "thumb": "", "progress": 0.0, "pinned": p in (lib.pins if lib else ())}
                        for n, p in sorted(subs.items(), key=lambda kv: kv[0].lower())]
                 out += [self._entry(r) for r in self._sorted(files)]
         if self._filter:

@@ -7,6 +7,8 @@ Item {
     property string section: "home"      // home, videos, music, recent
     property string playingPath: ""
     property bool gridMode: true
+    property bool detailMode: false
+    Component.onCompleted: if (openMenu === "detail") { gridMode = false; detailMode = true }
     property string sortKey: "name"
     readonly property var sortNames: ({ name: "Name", modified: "Date modified", played: "Last played", size: "Size", unwatched: "Unwatched first" })
     onSortKeyChanged: { browseModel.sortKey = sortKey; musicModel.sortKey = sortKey }
@@ -138,8 +140,12 @@ Item {
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
                     vw: 16; vh: 16; strokeWidth: 1.2
-                    strokePath: root.gridMode ? Glyphs.list : Glyphs.grid
-                    onClicked: root.gridMode = !root.gridMode
+                    strokePath: root.detailMode ? Glyphs.grid : (root.gridMode ? Glyphs.list : Glyphs.queue)
+                    onClicked: {
+                        if (root.gridMode) { root.gridMode = false; root.detailMode = false }
+                        else if (!root.detailMode) root.detailMode = true
+                        else { root.detailMode = false; root.gridMode = true }
+                    }
                 }
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
@@ -198,7 +204,7 @@ Item {
             GridView {
                 id: grid
                 anchors.fill: parent
-                visible: !root.isHome
+                visible: !root.isHome && !root.detailMode
                 clip: true
                 model: root.active
                 readonly property real gap: 12 * Theme.s
@@ -213,10 +219,49 @@ Item {
                         name: model.name
                         kind: model.kind
                         thumb: model.thumb
+                        pinned: model.pinned
                         progress: model.progress
                         current: model.path === root.playingPath
                         onActivated: (model.kind === "folder" || model.kind === "playlist") ? root.nav.open(model.path) : root.openMedia(model.path, root.active.mediaPaths())
                         onContextRequested: (x, y) => root.showContext(model, mapToItem(root, x, y))
+                    }
+                }
+            }
+
+            // --- vue détail : nom, taille, date ---
+            ListView {
+                id: detail
+                anchors.fill: parent
+                visible: !root.isHome && root.detailMode
+                clip: true
+                model: root.active
+                header: Item {
+                    width: detail.width; height: 24 * Theme.s
+                    Text { x: 34 * Theme.s; anchors.verticalCenter: parent.verticalCenter; text: "Name"; color: Theme.textDim; font.pixelSize: Theme.textPx(7.4) }
+                    Text { x: parent.width - 230 * Theme.s; anchors.verticalCenter: parent.verticalCenter; text: "Size"; color: Theme.textDim; font.pixelSize: Theme.textPx(7.4) }
+                    Text { x: parent.width - 110 * Theme.s; anchors.verticalCenter: parent.verticalCenter; text: "Modified"; color: Theme.textDim; font.pixelSize: Theme.textPx(7.4) }
+                }
+                delegate: Item {
+                    id: drow
+                    width: detail.width; height: 26 * Theme.s
+                    Rectangle { anchors.fill: parent; radius: 3 * Theme.s; color: dma.containsMouse ? Theme.popupHover : "transparent" }
+                    Icon {
+                        x: 6 * Theme.s; anchors.verticalCenter: parent.verticalCenter
+                        vw: 16; vh: 16; scale: 0.9; strokeWidth: 1.1; color: Theme.libText
+                        strokePath: (model.kind === "folder" || model.kind === "playlist") ? Glyphs.folderBig : (model.kind === "audio" ? Glyphs.music : Glyphs.videos)
+                    }
+                    Text { x: 34 * Theme.s; width: parent.width - 290 * Theme.s; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
+                           text: (model.pinned ? "★ " : "") + model.name; color: model.path === root.playingPath ? Theme.accent : Theme.libBright; font.pixelSize: Theme.textPx(7.8) }
+                    Text { x: parent.width - 230 * Theme.s; anchors.verticalCenter: parent.verticalCenter; text: model.size; color: Theme.libText; font.pixelSize: Theme.textPx(7.6) }
+                    Text { x: parent.width - 110 * Theme.s; anchors.verticalCenter: parent.verticalCenter; text: model.date; color: Theme.libText; font.pixelSize: Theme.textPx(7.6) }
+                    MouseArea {
+                        id: dma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        onClicked: (m) => {
+                            if (m.button === Qt.RightButton) root.showContext(model, mapToItem(root, m.x, m.y))
+                            else if (model.kind === "folder" || model.kind === "playlist") root.nav.open(model.path)
+                            else root.openMedia(model.path, root.active.mediaPaths())
+                        }
                     }
                 }
             }
@@ -285,7 +330,7 @@ Item {
                 items.push({ id: "pl:" + pls[i].id, name: "Ajouter à « " + pls[i].name + " »", current: false })
             items.push({ id: "new", name: "Nouvelle playlist…", current: false })
         } else {
-            ctxMenu.items = [{ id: "subs", name: "Add subtitles…", current: false }]
+            ctxMenu.items = [{ id: "pin", name: Library.isPinned(e.path) ? "Unpin folder" : "Pin folder", current: false }, { id: "subs", name: "Add subtitles…", current: false }]
             ctxMenu.open()
             ctxMenu.x = Math.min(pt.x, root.width - ctxMenu.width - 8)
             ctxMenu.y = Math.min(pt.y, root.height - ctxMenu.implicitHeight - 8)
@@ -303,6 +348,7 @@ Item {
             var e = root.ctxEntry
             if (id === "play") root.openMedia(e.path, [e.path])
             else if (id === "del") Library.deletePlaylist(parseInt(e.path.substring(3)))
+            else if (id === "pin") Library.togglePin(e.path)
             else if (id === "subs") addSubs.openFor(e.path)
             else if (id === "new") newPlaylist.openWith(e.path)
             else if (id.indexOf("pl:") === 0) Library.addToPlaylist(parseInt(id.substring(3)), e.path)

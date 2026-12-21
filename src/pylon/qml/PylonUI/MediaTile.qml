@@ -8,6 +8,7 @@ Item {
     property string kind: "video"       // folder, video, audio
     property string thumb: ""
     property real progress: 0
+    property bool pinned: false
     property bool grid: true
     property bool square: false         // pochette carrée (musique, accueil)
     property bool current: false
@@ -45,6 +46,7 @@ Item {
             strokePath: (root.kind === "folder" || root.kind === "playlist") ? (root.kind === "playlist" ? Glyphs.playlists : Glyphs.folderBig) : (root.kind === "audio" ? Glyphs.music : Glyphs.videos)
             color: root.kind === "audio" ? Theme.musicFg : Theme.libText
         }
+        Text { visible: root.pinned; anchors.top: parent.top; anchors.right: parent.right; anchors.margins: 4 * Theme.s; text: "★"; color: Theme.accent; font.pixelSize: Theme.textPx(root.grid ? 9 : 7) }
         Rectangle {
             visible: root.progress > 0
             anchors.left: parent.left
