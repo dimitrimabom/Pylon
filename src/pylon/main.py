@@ -73,7 +73,12 @@ def main() -> int:
     window = engine.rootObjects()[0]
     player.attach(window.findChild(VideoItem, "video"))
     app.aboutToQuit.connect(player.shutdown)
-    if media:
+    if media and pn == "queue":  # test : charge tous les fichiers du dossier dans la file
+        import os
+        d0 = os.path.dirname(media)
+        fl = sorted(os.path.join(d0, f) for f in os.listdir(d0) if f.endswith(".mp4"))
+        player.playQueue(fl, fl.index(media))
+    elif media:
         player.open(media)
     return app.exec()
 

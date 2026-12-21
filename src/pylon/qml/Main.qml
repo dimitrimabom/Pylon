@@ -99,7 +99,8 @@ Window {
     readonly property string curPath: Player.path
     onCurPathChanged: reloadMarks()
     Timer { id: resumeTimer; interval: 9000; onTriggered: win.resumeAt = 0 }
-    property bool showPanel: startPanel !== ""
+    property bool showQueue: startPanel === "queue"
+    property bool showPanel: startPanel !== "" && startPanel !== "queue"
     function openFile() { fileDialog.open() }
 
     // réglages -> thème
@@ -172,7 +173,7 @@ Window {
         visible: win.inPlayer
         x: win.edgeMode ? 0 : 5 * Theme.s
         y: (win.uiShown && !win.edgeMode) ? titleBar.height : (win.edgeMode ? 0 : 5 * Theme.s)
-        width: parent.width - (win.edgeMode ? 0 : 10 * Theme.s) - (win.showPanel ? sidePanel.width + 5 * Theme.s : 0)
+        width: parent.width - (win.edgeMode ? 0 : 10 * Theme.s) - ((win.showPanel || win.showQueue) ? sidePanel.width + 5 * Theme.s : 0)
         height: parent.height - y - ((win.uiShown && !win.edgeMode) ? controlBar.height : (win.edgeMode ? 0 : 5 * Theme.s))
         radius: 4 * Theme.s
         color: Theme.stageBg
@@ -257,6 +258,15 @@ Window {
         z: 5
     }
 
+    QueuePanel {
+        visible: win.inPlayer && win.showQueue
+        radius: 4 * Theme.s
+        x: parent.width - width - 5 * Theme.s
+        y: stage.y
+        height: stage.height
+        z: 5
+    }
+
     ControlBar {
         id: controlBar
         durationSec: Player.duration
@@ -279,7 +289,8 @@ Window {
         onNextClicked: Player.next()
         onAudioClicked: win.openAudioMenu()
         onSubtitlesClicked: win.openSubMenu()
-        onSettingsClicked: win.showPanel = !win.showPanel
+        onSettingsClicked: { win.showPanel = !win.showPanel; win.showQueue = false }
+        onQueueClicked: { win.showQueue = !win.showQueue; win.showPanel = false }
     }
 
 
@@ -384,6 +395,7 @@ Window {
     Shortcut { sequence: "Right"; onActivated: { Player.seekBy(5000); win.osd("+5 s") } }
     Shortcut { sequence: "Up"; onActivated: { Player.setVolume(Math.min(1, Player.volume + 0.05)); win.osd("Volume " + Math.round(Math.min(1, Player.volume + 0.05) * 100) + " %") } }
     Shortcut { sequence: "Down"; onActivated: { Player.setVolume(Math.max(0, Player.volume - 0.05)); win.osd("Volume " + Math.round(Math.max(0, Player.volume - 0.05) * 100) + " %") } }
+    Shortcut { sequence: "Q"; enabled: win.inPlayer; onActivated: { win.showQueue = !win.showQueue; win.showPanel = false } }
     Shortcut { sequence: "Ctrl+B"; enabled: win.inPlayer; onActivated: win.addBookmark() }
     Shortcut { sequence: "M"; onActivated: { Player.toggleMute(); win.osd("Mute") } }
     Shortcut { sequence: "L"; onActivated: Settings.set("theme", Theme.light ? "dark" : "light") }

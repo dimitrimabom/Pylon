@@ -3,6 +3,7 @@
 Les rappels ctypes doivent rester référencés tant que le lecteur existe.
 """
 import ctypes
+import os
 import re
 
 import vlc
@@ -68,6 +69,7 @@ class Player(QObject):
     """Lecteur exposé à QML : état, position, volume, ouverture de fichier."""
 
     changed = Signal()
+    queueChanged = Signal()
 
     def __init__(self):
         super().__init__()
@@ -86,6 +88,7 @@ class Player(QObject):
         self._path = ""
         self._queue = []
         self._qi = -1
+        self._qrev = 0
         self._ended_handled = True
         self._mp.audio_set_volume(self._volume)
         self._timer = QTimer(self)
@@ -128,8 +131,43 @@ class Player(QObject):
         self.changed.emit()
 
     # --- file de lecture ---
+    queueRev = Property(int, lambda self: self._qrev, notify=queueChanged)
+
+    @Slot(result="QVariantList")
+    def queueItems(self):
+        return [[p, os.path.basename(p), i == self._qi] for i, p in enumerate(self._queue)]
+
+    @Slot(int)
+    def playIndex(self, i):
+        if not self._closed and 0 <= i < len(self._queue):
+            self._play_index(i)
+
+    @Slot(int, int)
+    def moveInQueue(self, a, b):
+        n = len(self._queue)
+        if not (0 <= a < n and 0 <= b < n) or a == b:
+            return
+        cur = self._queue[self._qi] if 0 <= self._qi < n else None
+        self._queue.insert(b, self._queue.pop(a))
+        if cur is not None:
+            self._qi = self._queue.index(cur)
+        self._qrev += 1
+        self.queueChanged.emit()
+
+    @Slot(int)
+    def removeFromQueue(self, i):
+        if not (0 <= i < len(self._queue)) or i == self._qi:
+            return
+        self._queue.pop(i)
+        if i < self._qi:
+            self._qi -= 1
+        self._qrev += 1
+        self.queueChanged.emit()
+
     def _play_index(self, i):
         self._qi = i
+        self._qrev += 1
+        self.queueChanged.emit()
         self._open_file(self._queue[i])
 
     @Slot("QVariantList", int)
@@ -175,6 +213,8 @@ class Player(QObject):
             return
         self._queue = [path]
         self._qi = 0
+        self._qrev += 1
+        self.queueChanged.emit()
         self._open_file(path)
 
     def _open_file(self, path):
