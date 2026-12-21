@@ -3,6 +3,7 @@
 Les rappels ctypes doivent rester référencés tant que le lecteur existe.
 """
 import ctypes
+import re
 
 import vlc
 from pathlib import Path
@@ -280,6 +281,52 @@ class Player(QObject):
             path = path[8:] if len(path) > 9 and path[9] == ":" else path[7:]
         ok = (self._mp.add_slave(vlc.MediaSlaveType.subtitle, "file:///" + path.replace("\\", "/").lstrip("/"), True) == 0)
         return ok
+
+    @Slot(int)
+    def setAudioDelayMs(self, ms):
+        if not self._closed:
+            self._audio_delay = int(ms)
+            self._mp.audio_set_delay(self._audio_delay * 1000)
+            self.changed.emit()
+
+    @Slot(int)
+    def setSubtitleDelayMs(self, ms):
+        if not self._closed:
+            self._sub_delay = int(ms)
+            self._mp.video_set_spu_delay(self._sub_delay * 1000)
+            self.changed.emit()
+
+    @Slot(result="QVariantList")
+    def subtitleCues(self):
+        """Lignes du fichier .srt associé (ou de même nom à côté de la vidéo) : [début s, fin s, texte]."""
+        srt = ""
+        if Player.library and self._path:
+            srt = Player.library.subtitle_for(self._path)
+        if not srt and self._path:
+            base = Path(self._path).with_suffix("")
+            for ext in (".srt", ".SRT"):
+                if Path(str(base) + ext).exists():
+                    srt = str(base) + ext
+                    break
+        if not srt:
+            return []
+        try:
+            raw = Path(srt).read_text(encoding="utf-8-sig", errors="replace")
+        except OSError:
+            return []
+        cues = []
+        pat = re.compile(r"(\d+):(\d+):(\d+)[,.](\d+)\s*-->\s*(\d+):(\d+):(\d+)[,.](\d+)")
+        for block in re.split(r"\r?\n\r?\n", raw):
+            lines = [l for l in block.splitlines() if l.strip()]
+            for i, l in enumerate(lines):
+                m = pat.search(l)
+                if m:
+                    g = [int(x) for x in m.groups()]
+                    cues.append([g[0] * 3600 + g[1] * 60 + g[2] + g[3] / 1000,
+                                 g[4] * 3600 + g[5] * 60 + g[6] + g[7] / 1000,
+                                 " ".join(lines[i + 1:])])
+                    break
+        return cues
 
     @Slot(int)
     def shiftAudioDelay(self, ms):

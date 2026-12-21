@@ -53,6 +53,7 @@ Window {
         holdTimer.restart()
         Player.seek(v)
     }
+    property bool showPanel: startPanel !== ""
     function openFile() { fileDialog.open() }
 
     // réglages -> thème
@@ -123,7 +124,7 @@ Window {
         visible: win.inPlayer
         x: 5 * Theme.s
         y: win.uiShown ? titleBar.height : 5 * Theme.s
-        width: parent.width - 10 * Theme.s
+        width: parent.width - 10 * Theme.s - (win.showPanel ? sidePanel.width + 5 * Theme.s : 0)
         height: parent.height - y - (win.uiShown ? controlBar.height : 5 * Theme.s)
         radius: 4 * Theme.s
         color: Theme.stageBg
@@ -197,6 +198,17 @@ Window {
         onCloseClicked: Player.stop()
     }
 
+    SidePanel {
+        id: sidePanel
+        tab: startPanel !== "" ? startPanel : "subs"
+        visible: win.inPlayer && win.showPanel
+        radius: 4 * Theme.s
+        x: parent.width - width - 5 * Theme.s
+        y: stage.y
+        height: stage.height
+        z: 5
+    }
+
     ControlBar {
         id: controlBar
         visible: win.inPlayer && win.uiShown
@@ -216,7 +228,7 @@ Window {
         onNextClicked: Player.next()
         onAudioClicked: win.openAudioMenu()
         onSubtitlesClicked: win.openSubMenu()
-        onSettingsClicked: win.openSpeedMenu()
+        onSettingsClicked: win.showPanel = !win.showPanel
     }
 
 

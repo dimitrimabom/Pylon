@@ -24,7 +24,8 @@ def main() -> int:
     browse = args[args.index("--browse") + 1] if "--browse" in args else ""
     ob = args[args.index("--onboarding") + 1] if "--onboarding" in args else ""
     st = args[args.index("--settings") + 1] if "--settings" in args else ""
-    skip = {ob, st, shot, "--shot", "--light", "--menu", menu, "--add-folder", folder, "--section", section, "--browse", browse, "--library", "--playlist-test", "--onboarding", "--settings", "--light"}
+    pn = args[args.index("--panel") + 1] if "--panel" in args else ""
+    skip = {pn, ob, st, shot, "--shot", "--light", "--menu", menu, "--add-folder", folder, "--section", section, "--browse", browse, "--library", "--playlist-test", "--onboarding", "--settings", "--panel", "--light"}
     media = next((a for a in args if a not in skip), "")
 
     app = QGuiApplication(sys.argv)
@@ -59,6 +60,7 @@ def main() -> int:
     ctx.setContextProperty("openMenu", menu)  # test : ouvre un menu (audio, subs, speed)
     ctx.setContextProperty("startInPlayer", bool(media) and "--library" not in args)
     ctx.setContextProperty("startSection", section)
+    ctx.setContextProperty("startPanel", pn)
     ctx.setContextProperty("forceOnboarding", int(args[args.index("--onboarding") + 1]) if "--onboarding" in args else -1)
     ctx.setContextProperty("startSettings", args[args.index("--settings") + 1] if "--settings" in args else "")
     ctx.setContextProperty("startBrowse", browse)
