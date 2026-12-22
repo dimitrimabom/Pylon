@@ -326,14 +326,23 @@ Window {
     onHeightChanged: snapMini(false)
     Component.onCompleted: snapMini(false)
 
+    // plein écran : fond noir derrière la colonne du panneau (même couleur que la vidéo, aucune démarcation)
+    Rectangle {
+        visible: win.inPlayer && win.edgeMode && win.panelT > 0.01
+        color: Theme.windowBg
+        x: parent.width - sidePanel.width * win.panelT
+        width: sidePanel.width
+        y: 0; height: parent.height
+        z: 4
+    }
     SidePanel {
         id: sidePanel
         tab: startPanel !== "" ? startPanel : "subs"
         visible: win.inPlayer && win.panelKind === "panel" && win.panelT > 0.01
         radius: win.edgeMode ? 0 : 4 * Theme.s
         x: parent.width - (width + (win.edgeMode ? 0 : 5 * Theme.s)) * win.panelT
-        y: stage.y          // plein écran : entre les deux barres, jamais dessous
-        height: stage.height
+        y: win.edgeMode ? titleBar.height : stage.y   // plein écran : position fixe, toujours entre les deux barres
+        height: win.edgeMode ? parent.height - titleBar.height - controlBar.height : stage.height
         z: 5
     }
 
@@ -341,8 +350,8 @@ Window {
         visible: win.inPlayer && win.panelKind === "queue" && win.panelT > 0.01
         radius: win.edgeMode ? 0 : 4 * Theme.s
         x: parent.width - (width + (win.edgeMode ? 0 : 5 * Theme.s)) * win.panelT
-        y: stage.y          // plein écran : entre les deux barres, jamais dessous
-        height: stage.height
+        y: win.edgeMode ? titleBar.height : stage.y   // plein écran : position fixe, toujours entre les deux barres
+        height: win.edgeMode ? parent.height - titleBar.height - controlBar.height : stage.height
         z: 5
     }
 
