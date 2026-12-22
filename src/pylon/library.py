@@ -68,6 +68,7 @@ class Library(QObject):
             except sqlite3.OperationalError:
                 pass
         self._scanning = False
+        self._again = False   # un scan a été redemandé pendant le scan en cours
         self._ffmpeg = find_ffmpeg()
         self.rows = []
         self.roots = []
@@ -103,7 +104,8 @@ class Library(QObject):
         p = to_path(path)
         with self._lock:
             self._db.execute("DELETE FROM folders WHERE path=?", (p,))
-            self._db.execute("DELETE FROM media WHERE dir=? OR dir LIKE ?", (p, p + os.sep + "%"))
+            sub = p.rstrip("\\/") + os.sep   # comparaison exacte : avec LIKE, « _ » et « % » sont des jokers
+            self._db.execute("DELETE FROM media WHERE dir=? OR substr(dir,1,?)=?", (p, len(sub), sub))
             self._db.commit()
         self.reload()
         self.changed.emit()
@@ -111,46 +113,66 @@ class Library(QObject):
     # --- scan ---
     @Slot()
     def rescan(self):
-        if self._scanning:
-            return
-        self._scanning = True
+        with self._lock:
+            if self._scanning:
+                self._again = True
+                return
+            self._scanning = True
+            self._again = False
         self.scanningChanged.emit()
         threading.Thread(target=self._scan, daemon=True).start()
 
     def _scan(self):
         try:
-            seen = set()
-            for root in list(self.roots):
-                for dirpath, _dirs, files in os.walk(root):
-                    for f in files:
-                        ext = os.path.splitext(f)[1].lower()
-                        kind = "video" if ext in VIDEO_EXT else "audio" if ext in AUDIO_EXT else None
-                        if not kind:
-                            continue
-                        full = os.path.join(dirpath, f)
-                        seen.add(full)
-                        try:
-                            st = os.stat(full)
-                        except OSError:
-                            continue
-                        with self._lock:
-                            self._db.execute(
-                                "INSERT INTO media(path,name,dir,kind,size,mtime) VALUES(?,?,?,?,?,?) "
-                                "ON CONFLICT(path) DO UPDATE SET name=excluded.name,size=excluded.size,mtime=excluded.mtime",
-                                (full, f, dirpath, kind, st.st_size, st.st_mtime))
+            while True:
+                self._scan_once()
+                with self._lock:
+                    if not self._again:
+                        self._scanning = False
+                        return
+                    self._again = False
+        except Exception:
             with self._lock:
-                known = [r[0] for r in self._db.execute("SELECT path FROM media")]
-                for p in known:
-                    if p not in seen:
-                        self._db.execute("DELETE FROM media WHERE path=?", (p,))
-                self._db.commit()
-            self.reload()
-            self.changed.emit()
-            self._read_tags()
-            self._make_thumbs()
+                self._scanning = False
+            raise
         finally:
-            self._scanning = False
             self.scanningChanged.emit()
+
+    def _scan_once(self):
+        seen = set()
+        unread = []   # dossiers illisibles (disque débranché, réseau coupé) : on garde ce qu'on en sait
+        for root in list(self.roots):
+            if not os.path.isdir(root):
+                unread.append(root)
+                continue
+            for dirpath, _dirs, files in os.walk(root, onerror=lambda e: unread.append(e.filename)):
+                for f in files:
+                    ext = os.path.splitext(f)[1].lower()
+                    kind = "video" if ext in VIDEO_EXT else "audio" if ext in AUDIO_EXT else None
+                    if not kind:
+                        continue
+                    full = os.path.join(dirpath, f)
+                    seen.add(full)
+                    try:
+                        st = os.stat(full)
+                    except OSError:
+                        continue
+                    with self._lock:
+                        self._db.execute(
+                            "INSERT INTO media(path,name,dir,kind,size,mtime) VALUES(?,?,?,?,?,?) "
+                            "ON CONFLICT(path) DO UPDATE SET name=excluded.name,size=excluded.size,mtime=excluded.mtime",
+                            (full, f, dirpath, kind, st.st_size, st.st_mtime))
+        keep = tuple(d.rstrip("\\/") + os.sep for d in unread if d)
+        with self._lock:
+            known = [r[0] for r in self._db.execute("SELECT path FROM media")]
+            for p in known:
+                if p not in seen and not p.startswith(keep):
+                    self._db.execute("DELETE FROM media WHERE path=?", (p,))
+            self._db.commit()
+        self.reload()
+        self.changed.emit()
+        self._read_tags()
+        self._make_thumbs()
 
     def _read_tags(self):
         """Artiste, album, genre des fichiers audio, lus avec ffmpeg (une seule fois par fichier)."""
@@ -160,7 +182,7 @@ class Library(QObject):
         for n, r in enumerate(todo, 1):
             tags = {}
             try:
-                p = subprocess.run([self._ffmpeg, "-hide_banner", "-i", r["path"]], capture_output=True, text=True,
+                p = subprocess.run([self._ffmpeg, "-hide_banner", "-i", r["path"]], capture_output=True, encoding="utf-8", errors="replace",
                                    timeout=20, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
                 head = (p.stderr or "").split("Duration:")[0]
                 for k in ("artist", "album", "genre"):
@@ -194,7 +216,7 @@ class Library(QObject):
                     p = subprocess.run(
                         [self._ffmpeg, "-y", "-hide_banner", "-ss", ss, "-i", r["path"], "-frames:v", "1",
                          "-vf", "scale=480:-2", "-q:v", "4", str(out)],
-                        capture_output=True, text=True, timeout=30,
+                        capture_output=True, encoding="utf-8", errors="replace", timeout=30,
                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
                 except Exception:
                     continue
