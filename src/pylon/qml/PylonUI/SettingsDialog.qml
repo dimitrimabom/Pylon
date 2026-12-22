@@ -269,9 +269,10 @@ Rectangle {
                         MouseArea {
                             anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                var o = choice.row.opts, cur = 0
-                                for (var i = 0; i < o.length; i++) if (o[i][0] === Settings.data[choice.row.key]) cur = i
-                                Settings.set(choice.row.key, o[(cur + 1) % o.length][0])
+                                if (dd.visible && dd.row === choice.row) { dd.visible = false; return }
+                                var p = choice.mapToItem(inner, 0, choice.height + 2 * Theme.s)
+                                dd.row = choice.row; dd.ax = p.x; dd.ay = p.y; dd.aw = choice.width
+                                dd.visible = true
                             }
                         }
                     }
@@ -407,6 +408,36 @@ Rectangle {
             }
         }
     }
+
+    // ---- liste déroulante partagée (par-dessus le contenu) ----
+    MouseArea { anchors.fill: parent; visible: dd.visible; z: 49; onClicked: dd.visible = false }
+    Rectangle {
+        id: dd
+        property var row: null
+        property real ax: 0
+        property real ay: 0
+        property real aw: 160 * Theme.s
+        visible: false; z: 50
+        x: ax; y: Math.min(ay, inner.height - height - 6 * Theme.s); width: aw
+        height: (row ? row.opts.length : 0) * 24 * Theme.s + 6 * Theme.s
+        radius: 4 * Theme.s; color: "#141414"; border.color: "#3a3a3a"
+        Column {
+            x: 3 * Theme.s; y: 3 * Theme.s; width: parent.width - 6 * Theme.s
+            Repeater {
+                model: dd.row ? dd.row.opts : []
+                Rectangle {
+                    readonly property bool cur: dd.row && Settings.data[dd.row.key] === modelData[0]
+                    width: parent.width; height: 24 * Theme.s; radius: 3 * Theme.s
+                    color: oma.containsMouse ? "#2a2a2a" : (cur ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18) : "transparent")
+                    Text { x: 9 * Theme.s; anchors.verticalCenter: parent.verticalCenter; text: modelData[1]
+                           color: parent.cur ? Theme.accent : "#d0d0d0"; font.pixelSize: Theme.textPx(8.2) }
+                    MouseArea { id: oma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: { Settings.set(dd.row.key, modelData[0]); dd.visible = false } }
+                }
+            }
+        }
+    }
+    Connections { target: root; function onPageChanged() { dd.visible = false } }
 }
 }
 }
