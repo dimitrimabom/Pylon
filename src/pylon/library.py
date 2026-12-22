@@ -51,11 +51,6 @@ class Library(QObject):
         self._dir = data_dir()
         self._db = sqlite3.connect(self._dir / "library.db", check_same_thread=False)
         self._lock = threading.RLock()
-        for col in ("artist TEXT DEFAULT ''", "album TEXT DEFAULT ''", "genre TEXT DEFAULT ''", "tagged INTEGER DEFAULT 0"):
-            try:
-                self._db.execute(f"ALTER TABLE media ADD COLUMN {col}")
-            except sqlite3.OperationalError:
-                pass
         self._db.executescript(
             "CREATE TABLE IF NOT EXISTS folders(path TEXT PRIMARY KEY);"
             "CREATE TABLE IF NOT EXISTS media(path TEXT PRIMARY KEY, name TEXT, dir TEXT, kind TEXT,"
@@ -66,6 +61,12 @@ class Library(QObject):
             "CREATE TABLE IF NOT EXISTS subs(video TEXT PRIMARY KEY, srt TEXT);"
             "CREATE TABLE IF NOT EXISTS playlists(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);"
             "CREATE TABLE IF NOT EXISTS playlist_items(pl_id INTEGER, path TEXT, pos INTEGER);")
+        # migration : ajoute les colonnes absentes (après la création, pour les bases neuves comme anciennes)
+        for col in ("artist TEXT DEFAULT ''", "album TEXT DEFAULT ''", "genre TEXT DEFAULT ''", "tagged INTEGER DEFAULT 0"):
+            try:
+                self._db.execute(f"ALTER TABLE media ADD COLUMN {col}")
+            except sqlite3.OperationalError:
+                pass
         self._scanning = False
         self._ffmpeg = find_ffmpeg()
         self.rows = []

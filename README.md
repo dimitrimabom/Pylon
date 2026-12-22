@@ -25,10 +25,11 @@ If you are the design's author and would like something changed or removed, plea
 
 These are screenshots of Pylon itself (not of the Figma file).
 
-| Player | Library |
+| Player with the subtitles panel | Library home |
 |---|---|
-| ![Player, dark](docs/phase3-dark.png) | ![Library](docs/phase5-library.png) |
-| ![Subtitles panel](docs/phase4-subtitles.png) | ![Customize the control bar](docs/phase12-customize.png) |
+| ![Player](docs/screenshots/player.png) | ![Library](docs/screenshots/library.png) |
+| Settings | Customize the control bar |
+| ![Settings](docs/screenshots/settings.png) | ![Customize](docs/screenshots/customize.png) |
 
 ## Current state (early, Windows first)
 
