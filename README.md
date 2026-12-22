@@ -2,6 +2,8 @@
 
 # Pylon
 
+<p align="center"><img src="docs/screenshots/demo.gif" width="720" alt="A quick tour of Pylon: library, player, subtitles panel, light theme, settings"></p>
+
 **A modern, community-driven media player with a VLC-style interface.**
 Built with Qt/QML (PySide6) on top of the [libVLC](https://www.videolan.org/vlc/libvlc.html) playback engine.
 
