@@ -227,7 +227,7 @@ Window {
         visible: win.inPlayer
         x: win.edgeMode ? 0 : 5 * Theme.s
         y: (win.uiShown && !win.edgeMode) ? titleBar.height : (win.edgeMode ? 0 : 5 * Theme.s)
-        width: parent.width - (win.edgeMode ? 0 : 10 * Theme.s) - win.panelT * (sidePanel.width + 5 * Theme.s)
+        width: parent.width - (win.edgeMode ? 0 : 10 * Theme.s) - win.panelT * (sidePanel.width + (win.edgeMode ? 0 : 5 * Theme.s))
         height: parent.height - y - ((win.uiShown && !win.edgeMode) ? controlBar.height : (win.edgeMode ? 0 : 5 * Theme.s))
         radius: 4 * Theme.s
         color: Theme.stageBg
@@ -330,8 +330,8 @@ Window {
         id: sidePanel
         tab: startPanel !== "" ? startPanel : "subs"
         visible: win.inPlayer && win.panelKind === "panel" && win.panelT > 0.01
-        radius: 4 * Theme.s
-        x: parent.width - (width + 5 * Theme.s) * win.panelT
+        radius: win.edgeMode ? 0 : 4 * Theme.s
+        x: parent.width - (width + (win.edgeMode ? 0 : 5 * Theme.s)) * win.panelT
         y: win.edgeMode ? titleBar.height : stage.y          // plein écran : entre les deux barres, jamais dessous
         height: win.edgeMode ? parent.height - y - controlBar.height : stage.height
         z: 5
@@ -339,8 +339,8 @@ Window {
 
     QueuePanel {
         visible: win.inPlayer && win.panelKind === "queue" && win.panelT > 0.01
-        radius: 4 * Theme.s
-        x: parent.width - (width + 5 * Theme.s) * win.panelT
+        radius: win.edgeMode ? 0 : 4 * Theme.s
+        x: parent.width - (width + (win.edgeMode ? 0 : 5 * Theme.s)) * win.panelT
         y: win.edgeMode ? titleBar.height : stage.y          // plein écran : entre les deux barres, jamais dessous
         height: win.edgeMode ? parent.height - y - controlBar.height : stage.height
         z: 5
