@@ -26,6 +26,39 @@ Rectangle {
         onTriggered: { root.sleepLeft -= 1; if (root.sleepLeft <= 0) { root.sleepLeft = 0; if (Player.playing) Player.toggle() } }
     }
 
+    // ---- style des sous-titres : réglages + préréglages (appliqués après une courte pause) ----
+    readonly property var styleKeys: ["subFont", "subColor", "subOutlineColor", "subOutline", "subBg", "subOffset", "subSize", "subBold"]
+    readonly property var builtinPresets: ({
+        "Default": { subFont: "", subColor: "#FFFFFF", subOutlineColor: "#000000", subOutline: 4, subBg: 0, subOffset: 0, subSize: 16, subBold: false },
+        "Anime": { subFont: "", subColor: "#FFFF00", subOutlineColor: "#000000", subOutline: 6, subBg: 0, subOffset: 0, subSize: 14, subBold: true },
+        "Loud and then quiet movies": { subFont: "", subColor: "#FFFFFF", subOutlineColor: "#000000", subOutline: 2, subBg: 55, subOffset: 20, subSize: 18, subBold: false }
+    })
+    property bool presetsOpen: false
+    function presetNames() {
+        var n = Object.keys(builtinPresets), u = Object.keys(Settings.data.subPresets || {})
+        return n.concat(u)
+    }
+    function presetData(name) { return builtinPresets[name] || (Settings.data.subPresets || {})[name] }
+    function styleSet(k, v) { Settings.set(k, v); styleTimer.restart() }
+    function applyPreset(name) {
+        var d = presetData(name); if (!d) return
+        for (var i = 0; i < styleKeys.length; i++) Settings.set(styleKeys[i], d[styleKeys[i]])
+        Settings.set("subPreset", name); presetsOpen = false; styleTimer.restart()
+    }
+    function newPreset() {
+        var all = Object.assign({}, Settings.data.subPresets || {}), n = 1
+        while (all["Custom Preset 0" + n] !== undefined) n++
+        var name = "Custom Preset 0" + n, d = {}
+        for (var i = 0; i < styleKeys.length; i++) d[styleKeys[i]] = Settings.data[styleKeys[i]]
+        all[name] = d
+        Settings.set("subPresets", all); Settings.set("subPreset", name); presetsOpen = false
+    }
+    function deletePreset(name) {
+        var all = Object.assign({}, Settings.data.subPresets || {}); delete all[name]
+        Settings.set("subPresets", all); if (Settings.data.subPreset === name) Settings.set("subPreset", "Default")
+    }
+    Timer { id: styleTimer; interval: 700; onTriggered: Player.restyle() }
+
     // ---- composants ----
     component Head: Text { color: Theme.libBright; font.pixelSize: Theme.textPx(8.6); font.weight: Font.Medium }
     component Label: Text { color: Theme.textDim; font.pixelSize: Theme.textPx(7.8) }
@@ -55,6 +88,41 @@ Rectangle {
             onPressed: (m) => set(m.x)
             onPositionChanged: (m) => set(m.x)
         }
+    }
+    // curseur générique : valeur de from à to
+    component Fader: Item {
+        id: fd
+        property real value: 0
+        property real from: 0
+        property real to: 1
+        signal moved(real v)
+        height: 22 * Theme.s
+        Rectangle { y: 8 * Theme.s; width: parent.width; height: 6 * Theme.s; radius: 3 * Theme.s; color: Theme.track }
+        Rectangle { y: 8 * Theme.s; width: (fd.value - fd.from) / (fd.to - fd.from) * parent.width; height: 6 * Theme.s; radius: 3 * Theme.s; color: Theme.trackFill }
+        Rectangle { x: (fd.value - fd.from) / (fd.to - fd.from) * (parent.width - width); y: 3 * Theme.s; width: 5 * Theme.s; height: 16 * Theme.s; radius: 2 * Theme.s; color: Theme.accent }
+        MouseArea {
+            anchors.fill: parent
+            function set(x) { fd.moved(fd.from + Math.max(0, Math.min(1, x / width)) * (fd.to - fd.from)) }
+            onPressed: (m) => set(m.x)
+            onPositionChanged: (m) => set(m.x)
+        }
+    }
+    // champ texte (police, couleur hexadécimale)
+    component Field: Rectangle {
+        id: fld
+        property string text
+        property bool swatch: false
+        signal edited(string v)
+        height: 24 * Theme.s; radius: 3 * Theme.s; color: Theme.track
+        border.width: ti.activeFocus ? 1 : 0; border.color: Theme.accent
+        TextInput {
+            id: ti
+            x: 8 * Theme.s; width: parent.width - 16 * Theme.s - (fld.swatch ? 22 * Theme.s : 0); anchors.verticalCenter: parent.verticalCenter
+            text: fld.text; color: Theme.text; font.pixelSize: Theme.textPx(7.8); clip: true; selectByMouse: true
+            onEditingFinished: fld.edited(text)
+        }
+        Rectangle { visible: fld.swatch; anchors.right: parent.right; anchors.rightMargin: 6 * Theme.s; anchors.verticalCenter: parent.verticalCenter
+                    width: 13 * Theme.s; height: 13 * Theme.s; radius: 2 * Theme.s; color: fld.text; border.width: 1; border.color: Theme.divider }
     }
     component Row2: Item {
         property string label
@@ -126,6 +194,7 @@ Rectangle {
                     }
                 }
 
+                Chip { label: "Show timeline on the progress bar"; on: Settings.data.subBar === true; onClicked: Settings.set("subBar", !(Settings.data.subBar === true)) }
                 Head { text: "Timeline" }
                 Rectangle {
                     id: tl
@@ -158,23 +227,50 @@ Rectangle {
                 Head { text: "Track" }
                 TrackList { width: parent.width; tracks: root.subTracks; onPicked: (id) => { Player.setSubtitleTrack(id); root.subTracks = Player.subtitleTracks() } }
 
-                Head { text: "Style" }
-                Label { width: parent.width; wrapMode: Text.WordWrap; text: "Applies at next launch" }
-                Row {
-                    spacing: 4 * Theme.s
+                Head { text: "Appearance" }
+                // préréglages
+                Rectangle {
+                    width: parent.width; height: 26 * Theme.s; radius: 3 * Theme.s; color: pm.containsMouse ? Theme.popupHover : Theme.track
+                    Text { x: 8 * Theme.s; anchors.verticalCenter: parent.verticalCenter; text: "Preset: " + Settings.data.subPreset; color: Theme.text; font.pixelSize: Theme.textPx(7.8) }
+                    Text { anchors.right: parent.right; anchors.rightMargin: 8 * Theme.s; anchors.verticalCenter: parent.verticalCenter; text: root.presetsOpen ? "▴" : "▾"; color: Theme.textDim; font.pixelSize: Theme.textPx(7.8) }
+                    MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.presetsOpen = !root.presetsOpen }
+                }
+                Column {
+                    visible: root.presetsOpen; width: parent.width; spacing: 1
+                    Rectangle {
+                        width: parent.width; height: 22 * Theme.s; radius: 3 * Theme.s; color: np.containsMouse ? Theme.popupHover : "transparent"
+                        Text { x: 8 * Theme.s; anchors.verticalCenter: parent.verticalCenter; text: "+  New Custom Preset"; color: Theme.textDim; font.pixelSize: Theme.textPx(7.8) }
+                        MouseArea { id: np; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.newPreset() }
+                    }
                     Repeater {
-                        model: [["#FFFFFF", "White"], ["#FFFF00", "Yellow"], ["#00FFFF", "Cyan"], ["#00FF00", "Green"]]
-                        Chip { label: modelData[1]; on: Settings.data.subColor === modelData[0]; onClicked: Settings.set("subColor", modelData[0]) }
+                        model: root.presetNames()
+                        Rectangle {
+                            width: subsCol.width; height: 22 * Theme.s; radius: 3 * Theme.s; color: pr.containsMouse ? Theme.popupHover : "transparent"
+                            readonly property bool mine: root.builtinPresets[modelData] === undefined
+                            Text { x: 8 * Theme.s; anchors.verticalCenter: parent.verticalCenter; text: modelData; color: Theme.text; font.pixelSize: Theme.textPx(7.8) }
+                            Text { visible: Settings.data.subPreset === modelData; anchors.right: parent.right; anchors.rightMargin: 8 * Theme.s; anchors.verticalCenter: parent.verticalCenter; text: "✓"; color: Theme.accent; font.pixelSize: Theme.textPx(8) }
+                            Text { visible: parent.mine && pr.containsMouse; anchors.right: parent.right; anchors.rightMargin: 26 * Theme.s; anchors.verticalCenter: parent.verticalCenter; text: "✕"; color: Theme.textDim; font.pixelSize: Theme.textPx(7.8)
+                                   MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: root.deletePreset(modelData) } }
+                            MouseArea { id: pr; anchors.fill: parent; anchors.rightMargin: 40 * Theme.s; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.applyPreset(modelData) }
+                        }
                     }
                 }
-                Row {
-                    spacing: 4 * Theme.s
-                    Repeater {
-                        model: [[20, "Small"], [16, "Normal"], [12, "Large"], [9, "Larger"]]
-                        Chip { label: modelData[1]; on: Settings.data.subSize === modelData[0]; onClicked: Settings.set("subSize", modelData[0]) }
-                    }
-                    Chip { label: "Bold"; on: Settings.data.subBold === true; onClicked: Settings.set("subBold", !(Settings.data.subBold === true)) }
-                }
+                Label { text: "Subtitle font" }
+                Field { width: parent.width; text: Settings.data.subFont === "" ? "Default" : Settings.data.subFont
+                        onEdited: (v) => root.styleSet("subFont", v === "Default" ? "" : v) }
+                Label { text: "Text color" }
+                Field { width: parent.width; swatch: true; text: Settings.data.subColor; onEdited: (v) => root.styleSet("subColor", v) }
+                Label { text: "Outline color" }
+                Field { width: parent.width; swatch: true; text: Settings.data.subOutlineColor; onEdited: (v) => root.styleSet("subOutlineColor", v) }
+                Row2 { width: parent.width; label: "Subtitle offset"; value: Settings.data.subOffset + " px" }
+                Fader { width: parent.width; from: 0; to: 200; value: Settings.data.subOffset; onMoved: (v) => root.styleSet("subOffset", Math.round(v / 5) * 5) }
+                Row2 { width: parent.width; label: "Font size"; value: Math.round(1600 / Settings.data.subSize) + " %" }
+                Fader { width: parent.width; from: 8; to: 24; value: 32 - Settings.data.subSize; onMoved: (v) => root.styleSet("subSize", Math.round(32 - v)) }
+                Row2 { width: parent.width; label: "Outline thickness"; value: ["None", "Thin", "Normal", "Thick"][Math.round(Settings.data.subOutline / 2)] }
+                Fader { width: parent.width; from: 0; to: 6; value: Settings.data.subOutline; onMoved: (v) => root.styleSet("subOutline", Math.round(v / 2) * 2) }
+                Row2 { width: parent.width; label: "Background opacity"; value: Settings.data.subBg + " %" }
+                Fader { width: parent.width; from: 0; to: 100; value: Settings.data.subBg; onMoved: (v) => root.styleSet("subBg", Math.round(v / 5) * 5) }
+                Chip { label: "Bold"; on: Settings.data.subBold === true; onClicked: root.styleSet("subBold", !(Settings.data.subBold === true)) }
             }
 
             // ===== Audio =====

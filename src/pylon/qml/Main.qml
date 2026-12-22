@@ -98,6 +98,18 @@ Window {
     }
     // signets et bouton « Continue ? »
     property var marks: []
+    property var barCues: []
+    readonly property string barPath: Player.path
+    onBarPathChanged: barCues = Player.subtitleCues()
+    function jumpCue(dir) {
+        var now = Player.position * Player.duration, d = Player.subtitleDelay / 1000, best = -1
+        for (var i = 0; i < barCues.length; i++) {
+            var a = barCues[i][0] + d
+            if (dir > 0 && a > now + 0.3) { best = a; break }
+            if (dir < 0 && a < now - 1.0) best = a
+        }
+        if (best >= 0 && Player.duration > 0) Player.seek(best / Player.duration)
+    }
     property real resumeAt: 0
     function fmtTime(t) { t = Math.floor(t); var h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60; return (h > 0 ? h + ":" + (m < 10 ? "0" : "") : "") + m + ":" + (s < 10 ? "0" : "") + s }
     function reloadMarks() { marks = Library.bookmarks(Player.path) }
@@ -282,6 +294,11 @@ Window {
         id: controlBar
         durationSec: Player.duration
         marks: win.marks
+        syncOn: Settings.data.subBar === true && Player.path !== ""
+        syncCues: win.barCues
+        syncDelay: Player.subtitleDelay / 1000
+        onDelayStep: (ms) => { Player.setSubtitleDelayMs(Player.subtitleDelay + ms); win.osd("Subtitle delay " + ((Player.subtitleDelay) / 1000).toFixed(1) + " s") }
+        onCueJump: (d) => win.jumpCue(d)
         z: 10
         visible: win.inPlayer && (win.edgeMode ? win.uiBottom : win.uiShown)
         anchors.left: parent.left

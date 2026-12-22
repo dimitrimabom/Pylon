@@ -51,19 +51,17 @@ def main() -> int:
     settings = Settings()
     Player.library = library
     d = settings.data
-    args_v = [f"--freetype-color={int(str(d['subColor']).lstrip('#'), 16)}",
-              f"--freetype-rel-fontsize={d['subSize']}"]
-    if d["subBold"]:
-        args_v.append("--freetype-bold")
-    args_v.append("--avcodec-hw=" + ("none" if d["hwdec"] == "none" else "any"))
-    args_v.append(f"--network-caching={int(d['netCache'])}")
-    Player.style_args = args_v
+    Player.style_args = Player.style_from(d)
+    Player.settings = settings
     qmlRegisterSingletonInstance(Settings, "Pylon", 1, 0, "Settings", settings)
     if "--light" in args:
         settings.set("theme", "light")
     player = Player()
     player.setVolume(float(d["startVolume"]))
     qmlRegisterSingletonInstance(Player, "Pylon", 1, 0, "Player", player)
+    if "--restyle-test" in args:  # test : change le style après 1,5 s pour vérifier la relance de libVLC
+        from PySide6.QtCore import QTimer
+        QTimer.singleShot(1500, lambda: (settings.set("subColor", "#00FFFF"), settings.set("subSize", 12), player.restyle()))
     engine = QQmlApplicationEngine()
     engine.addImportPath(str(qml_dir))
     ctx = engine.rootContext()

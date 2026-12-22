@@ -11,6 +11,11 @@ Item {
     property string timeTotal: "00:00:00"
     property real durationSec: 0
     property var marks: []
+    property bool syncOn: false
+    property var syncCues: []
+    property real syncDelay: 0
+    signal delayStep(int ms)
+    signal cueJump(int dir)
     signal playClicked
     signal prevClicked
     signal nextClicked
@@ -75,6 +80,9 @@ Item {
             value: root.position
             duration: root.durationSec
             marks: root.marks
+            syncMode: root.syncOn; cues: root.syncCues; delaySec: root.syncDelay
+            onDelayStep: (ms) => root.delayStep(ms)
+            onCueJump: (d) => root.cueJump(d)
             onMoved: (v) => root.seekMoved(v)
         }
         Gap { g: 9 }

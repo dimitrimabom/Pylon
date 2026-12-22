@@ -65,11 +65,35 @@ class VideoItem(QQuickPaintedItem):
 
 class Player(QObject):
     library = None      # pour retrouver les sous-titres associés
-    style_args = []     # style des sous-titres (réglages), appliqué au démarrage
+    style_args = []     # arguments libVLC (style des sous-titres, décodage, cache), recalculés par style_from
+    settings = None
     """Lecteur exposé à QML : état, position, volume, ouverture de fichier."""
 
     changed = Signal()
     queueChanged = Signal()
+
+    @staticmethod
+    def style_from(d):
+        """Arguments libVLC dérivés des réglages (couleur, police, contour, fond, marge, décodage, cache)."""
+        def num(h, dflt):
+            try:
+                return int(str(h).lstrip("#"), 16)
+            except ValueError:
+                return dflt
+        a = [f"--freetype-color={num(d['subColor'], 0xFFFFFF)}",
+             f"--freetype-rel-fontsize={int(d['subSize'])}",
+             f"--freetype-outline-color={num(d.get('subOutlineColor', '#000000'), 0)}",
+             f"--freetype-outline-thickness={int(d.get('subOutline', 4))}",
+             f"--freetype-background-opacity={int(round(float(d.get('subBg', 0)) * 2.55))}",
+             "--freetype-background-color=0",
+             f"--sub-margin={int(d.get('subOffset', 0))}"]
+        if d.get("subFont"):
+            a.append(f"--freetype-font={d['subFont']}")
+        if d["subBold"]:
+            a.append("--freetype-bold")
+        a.append("--avcodec-hw=" + ("none" if d["hwdec"] == "none" else "any"))
+        a.append(f"--network-caching={int(d['netCache'])}")
+        return a
 
     def __init__(self):
         super().__init__()
@@ -256,6 +280,44 @@ class Player(QObject):
         self._mp.play()
         self._mp.audio_set_volume(0 if self._muted else self._volume)
         self.changed.emit()
+
+    @Slot()
+    def restyle(self):
+        """Applique le nouveau style de sous-titres : libVLC ne le permet qu'à la création de l'instance,
+        on la recrée donc et on reprend la lecture au même endroit (coupure d'environ une seconde)."""
+        if self._closed or Player.settings is None or not self._item:
+            return
+        Player.style_args = Player.style_from(Player.settings.data)
+        t = self._mp.get_time() if self._has_media else 0
+        was_playing = self._mp.get_state() == vlc.State.Playing
+        spu, aud = self._mp.video_get_spu(), self._mp.audio_get_track()
+        path, ad, sd, rate = self._path, self._audio_delay, self._sub_delay, self._rate
+        self._mp.stop()
+        self._mp.video_set_callbacks(None, None, None, None)
+        self._mp.release()
+        self._instance.release()
+        self._instance = vlc.Instance("--no-xlib", "--quiet", *Player.style_args)
+        self._mp = self._instance.media_player_new()
+        self.attach(self._item)
+        if not self._has_media:
+            return
+        self._open_file(path)
+        self._audio_delay, self._sub_delay, self._rate = ad, sd, rate
+        QTimer.singleShot(900, lambda: self._restore(t, spu, aud, was_playing))
+
+    def _restore(self, t, spu, aud, was_playing):
+        if self._closed:
+            return
+        self._mp.set_time(t)
+        if spu >= 0:
+            self._mp.video_set_spu(spu)
+        if aud >= 0:
+            self._mp.audio_set_track(aud)
+        self._mp.audio_set_delay(self._audio_delay * 1000)
+        self._mp.video_set_spu_delay(self._sub_delay * 1000)
+        self._mp.set_rate(self._rate)
+        if not was_playing:
+            self._mp.set_pause(1)
 
     @Slot()
     def toggle(self):
