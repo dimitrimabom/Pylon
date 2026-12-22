@@ -332,18 +332,22 @@ Window {
         visible: win.inPlayer && win.panelKind === "panel" && win.panelT > 0.01
         radius: win.edgeMode ? 0 : 4 * Theme.s
         x: parent.width - (width + (win.edgeMode ? 0 : 5 * Theme.s)) * win.panelT
-        y: win.edgeMode ? titleBar.height : stage.y          // plein écran : entre les deux barres, jamais dessous
-        height: win.edgeMode ? parent.height - y - controlBar.height : stage.height
+        y: win.edgeMode ? (win.uiTop ? titleBar.height : 0) : stage.y          // plein écran : entre les deux barres, jamais dessous
+        height: win.edgeMode ? parent.height - y - (win.uiBottom ? controlBar.height : 0) : stage.height
         z: 5
+        Behavior on y { NumberAnimation { duration: 150 } }
+        Behavior on height { NumberAnimation { duration: 150 } }
     }
 
     QueuePanel {
         visible: win.inPlayer && win.panelKind === "queue" && win.panelT > 0.01
         radius: win.edgeMode ? 0 : 4 * Theme.s
         x: parent.width - (width + (win.edgeMode ? 0 : 5 * Theme.s)) * win.panelT
-        y: win.edgeMode ? titleBar.height : stage.y          // plein écran : entre les deux barres, jamais dessous
-        height: win.edgeMode ? parent.height - y - controlBar.height : stage.height
+        y: win.edgeMode ? (win.uiTop ? titleBar.height : 0) : stage.y          // plein écran : entre les deux barres, jamais dessous
+        height: win.edgeMode ? parent.height - y - (win.uiBottom ? controlBar.height : 0) : stage.height
         z: 5
+        Behavior on y { NumberAnimation { duration: 150 } }
+        Behavior on height { NumberAnimation { duration: 150 } }
     }
 
     ControlBar {
