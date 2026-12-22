@@ -12,7 +12,7 @@ Window {
     minimumWidth: 720
     minimumHeight: 420
     visible: true
-    color: Theme.windowBg
+    color: edgeMode ? Theme.stageBg : Theme.windowBg
     title: inPlayer && Player.hasMedia ? Player.title : "Pylon"
     flags: Qt.Window | Qt.FramelessWindowHint
 
@@ -332,8 +332,8 @@ Window {
         visible: win.inPlayer && win.panelKind === "panel" && win.panelT > 0.01
         radius: 4 * Theme.s
         x: parent.width - (width + 5 * Theme.s) * win.panelT
-        y: stage.y
-        height: stage.height
+        y: win.edgeMode ? titleBar.height : stage.y          // plein écran : entre les deux barres, jamais dessous
+        height: win.edgeMode ? parent.height - y - controlBar.height : stage.height
         z: 5
     }
 
@@ -341,8 +341,8 @@ Window {
         visible: win.inPlayer && win.panelKind === "queue" && win.panelT > 0.01
         radius: 4 * Theme.s
         x: parent.width - (width + 5 * Theme.s) * win.panelT
-        y: stage.y
-        height: stage.height
+        y: win.edgeMode ? titleBar.height : stage.y          // plein écran : entre les deux barres, jamais dessous
+        height: win.edgeMode ? parent.height - y - controlBar.height : stage.height
         z: 5
     }
 
