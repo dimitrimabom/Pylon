@@ -113,7 +113,7 @@ Rectangle {
         ],
         audio: [
             { sec: "Volume" },
-            { label: "Volume at startup", type: "choice", key: "startVolume", opts: [[0.25, "25 %"], [0.5, "50 %"], [0.75, "75 %"], [1.0, "100 %"]] }
+            { label: "Volume at startup", type: "choice", key: "startVolume", opts: [[0.25, "25 %"], [0.5, "50 %"], [0.75, "75 %"], [1.0, "100 %"], [1.5, "150 %"], [2.0, "200 %"]] }
         ],
         network: [
             { sec: "Streaming (applies at next launch)" },

@@ -265,6 +265,7 @@ Window {
         cursorShape: (win.fullscreen && !win.uiShown) ? Qt.BlankCursor : Qt.ArrowCursor
         onClicked: win.inPlayer ? Player.toggle() : win.screen = "player"
         onDoubleClicked: if (win.inPlayer) titleBar.toggleFullscreen()
+        onWheel: (w) => { if (win.inPlayer) win.stepVolume(w.angleDelta.y > 0 ? 0.05 : -0.05) }
     }
 
     MiniPlayer {
@@ -322,12 +323,12 @@ Window {
         anchors.bottom: parent.bottom
         playing: Player.playing
         position: win.held >= 0 ? win.held : Player.position
-        volume: Player.volume
+        volume: Math.min(1, Player.volume / 2)
         timeCurrent: win.fmt((win.held >= 0 ? win.held : Player.position) * Player.duration)
         timeTotal: win.fmt(Player.duration)
         onPlayClicked: Player.toggle()
         onSeekMoved: (v) => win.seekTo(v)
-        onVolumeMoved: (v) => Player.setVolume(v)
+        onVolumeMoved: (v) => { Player.setVolume(v * 2); win.osd("Volume " + Math.round(v * 200) + " %", v) }
         onMuteClicked: Player.toggleMute()
         onPrevClicked: Player.previous()
         onNextClicked: Player.next()
@@ -428,16 +429,24 @@ Window {
     // message à l'écran quand on utilise un raccourci
     property string osdText: ""
     property string osdLast: ""
-    function osd(t) { osdText = t; osdLast = t; osdTimer.restart() }
+    property real osdBar: -1          // 0 à 1 : jauge sous le message (volume)
+    function osd(t, bar) { osdText = t; osdLast = t; osdBar = (bar === undefined ? -1 : bar); osdTimer.restart() }
+    function stepVolume(d) {
+        var v = Math.max(0, Math.min(2, Player.volume + d))
+        Player.setVolume(v)
+        osd("Volume " + Math.round(v * 100) + " %", v / 2)
+    }
     Timer { id: osdTimer; interval: 1200; onTriggered: win.osdText = "" }
     Rectangle {
         opacity: win.osdText !== "" ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 180 } }
         visible: win.inPlayer && opacity > 0
         z: 20; anchors.horizontalCenter: parent.horizontalCenter; y: 70 * Theme.s
-        width: ot.implicitWidth + 28 * Theme.s; height: 34 * Theme.s; radius: 6 * Theme.s
+        width: Math.max(ot.implicitWidth + 28 * Theme.s, win.osdBar >= 0 ? 150 * Theme.s : 0); height: (win.osdBar >= 0 ? 46 : 34) * Theme.s; radius: 6 * Theme.s
         color: Qt.rgba(0, 0, 0, 0.72)
-        Text { id: ot; anchors.centerIn: parent; text: win.osdLast; color: "white"; font.pixelSize: Theme.textPx(9.5) }
+        Rectangle { visible: win.osdBar >= 0; x: 14 * Theme.s; y: parent.height - 12 * Theme.s; width: parent.width - 28 * Theme.s; height: 4 * Theme.s; radius: 2 * Theme.s; color: "#33ffffff"
+                    Rectangle { width: parent.width * Math.max(0, Math.min(1, win.osdBar)); height: parent.height; radius: 2 * Theme.s; color: win.osdBar > 0.5 ? "#e8a13a" : Theme.accent } }
+        Text { id: ot; anchors.horizontalCenter: parent.horizontalCenter; y: 8 * Theme.s; text: win.osdLast; color: "white"; font.pixelSize: Theme.textPx(9.5) }
     }
     Shortcut { sequence: "Space"; enabled: win.inPlayer; onActivated: { Player.toggle(); win.osd(Player.playing ? "Play" : "Pause") } }
     Shortcut { sequence: "F"; onActivated: titleBar.toggleFullscreen() }
@@ -446,8 +455,8 @@ Window {
     Shortcut { sequence: "Ctrl+U"; onActivated: win.openDialog() }
     Shortcut { sequence: "Left"; onActivated: { Player.seekBy(-5000); win.osd("−5 s") } }
     Shortcut { sequence: "Right"; onActivated: { Player.seekBy(5000); win.osd("+5 s") } }
-    Shortcut { sequence: "Up"; onActivated: { Player.setVolume(Math.min(1, Player.volume + 0.05)); win.osd("Volume " + Math.round(Math.min(1, Player.volume + 0.05) * 100) + " %") } }
-    Shortcut { sequence: "Down"; onActivated: { Player.setVolume(Math.max(0, Player.volume - 0.05)); win.osd("Volume " + Math.round(Math.max(0, Player.volume - 0.05) * 100) + " %") } }
+    Shortcut { sequence: "Up"; onActivated: win.stepVolume(0.05) }
+    Shortcut { sequence: "Down"; onActivated: win.stepVolume(-0.05) }
     // raccourcis compatibles VLC (pour ceux qui en viennent)
     Shortcut { sequence: "N"; enabled: win.inPlayer; onActivated: { Player.next(); win.osd("Next") } }
     Shortcut { sequence: "P"; enabled: win.inPlayer; onActivated: { Player.previous(); win.osd("Previous") } }

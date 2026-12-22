@@ -55,5 +55,6 @@ Item {
         cursorShape: Qt.PointingHandCursor
         onPressed: (m) => root.setFrom(m.x + 3 * Theme.s)
         onPositionChanged: (m) => { if (pressed) root.setFrom(m.x + 3 * Theme.s) }
+        onWheel: (w) => root.moved(Math.max(0, Math.min(1, root.value + (w.angleDelta.y > 0 ? 0.025 : -0.025))))
     }
 }

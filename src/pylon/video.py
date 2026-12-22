@@ -360,7 +360,7 @@ class Player(QObject):
     def setVolume(self, fraction):
         if self._closed:
             return
-        self._volume = int(max(0.0, min(1.0, fraction)) * 100)
+        self._volume = int(round(max(0.0, min(2.0, fraction)) * 100))   # 0 à 200 %, comme VLC
         self._muted = False
         self._mp.audio_set_volume(self._volume)
         self.changed.emit()
