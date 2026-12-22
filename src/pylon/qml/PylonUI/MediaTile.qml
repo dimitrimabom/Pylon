@@ -67,6 +67,7 @@ Item {
         text: root.name
         font.pixelSize: Theme.textPx(7.8)
         color: root.current || area.containsMouse ? Theme.accent : Theme.libBright
+        Behavior on color { ColorAnimation { duration: 120 } }
     }
 
     MouseArea {

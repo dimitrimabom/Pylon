@@ -12,6 +12,12 @@ Rectangle {
     MouseArea { anchors.fill: parent; hoverEnabled: true; onClicked: root.closed() }
     Keys.onEscapePressed: root.closed()
     focus: visible
+    onVisibleChanged: if (visible) openAnim.restart()
+    ParallelAnimation {
+        id: openAnim
+        NumberAnimation { target: root; property: "opacity"; from: 0; to: 1; duration: 160; easing.type: Easing.OutCubic }
+        NumberAnimation { target: panel; property: "scale"; from: 0.96; to: 1; duration: 200; easing.type: Easing.OutCubic }
+    }
 
     // la fenêtre flottante : ~60 % de la largeur, ~78 % de la hauteur
     readonly property real panelW: Math.max(520, Math.min(900, root.width * 0.6))

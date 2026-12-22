@@ -24,6 +24,7 @@ Item {
         fillPath: root.fillPath
         strokeWidth: root.strokeWidth
         color: root.active ? Theme.accent : (area.containsMouse ? Theme.icoHover : Theme.ico)
+        Behavior on color { ColorAnimation { duration: 120 } }
     }
 
     MouseArea {

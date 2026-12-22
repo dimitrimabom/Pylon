@@ -123,6 +123,16 @@ Window {
     Timer { id: resumeTimer; interval: 9000; onTriggered: win.resumeAt = 0 }
     property bool showQueue: startPanel === "queue"
     property bool showPanel: startPanel !== "" && startPanel !== "queue"
+    property string panelKind: startPanel === "queue" ? "queue" : "panel"
+    onShowPanelChanged: if (showPanel) panelKind = "panel"
+    onShowQueueChanged: if (showQueue) panelKind = "queue"
+    // 0 = fermé, 1 = ouvert ; animé pour que la vidéo et le panneau glissent
+    property real panelT: (showPanel || showQueue) ? 1 : 0
+    Behavior on panelT { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+    // la géométrie de la scène ne s'anime que lors d'un affichage/masquage des barres (pas pendant un redimensionnement)
+    property bool animGeom: false
+    Timer { id: animGeomTimer; interval: 260; onTriggered: win.animGeom = false }
+    onUiShownChanged: { animGeom = true; animGeomTimer.restart() }
     function openFile() { fileDialog.open() }
     function openDialog() { openDlg.open() }
 
@@ -155,7 +165,9 @@ Window {
         win: win
         title: win.title
         libraryMode: !win.inPlayer
-        visible: win.edgeMode ? win.uiTop : win.uiShown
+        opacity: (win.edgeMode ? win.uiTop : win.uiShown) ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        visible: opacity > 0
         menuOpen: accentPopup.visible
         onMenuClicked: accentPopup.open()
         onSidebarClicked: win.showLibrary()
@@ -196,11 +208,13 @@ Window {
         visible: win.inPlayer
         x: win.edgeMode ? 0 : 5 * Theme.s
         y: (win.uiShown && !win.edgeMode) ? titleBar.height : (win.edgeMode ? 0 : 5 * Theme.s)
-        width: parent.width - (win.edgeMode ? 0 : 10 * Theme.s) - ((win.showPanel || win.showQueue) ? sidePanel.width + 5 * Theme.s : 0)
+        width: parent.width - (win.edgeMode ? 0 : 10 * Theme.s) - win.panelT * (sidePanel.width + 5 * Theme.s)
         height: parent.height - y - ((win.uiShown && !win.edgeMode) ? controlBar.height : (win.edgeMode ? 0 : 5 * Theme.s))
         radius: 4 * Theme.s
         color: Theme.stageBg
         clip: true
+        Behavior on y { enabled: win.animGeom; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+        Behavior on height { enabled: win.animGeom; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
         Rectangle {
             visible: !Player.hasMedia
@@ -273,18 +287,18 @@ Window {
     SidePanel {
         id: sidePanel
         tab: startPanel !== "" ? startPanel : "subs"
-        visible: win.inPlayer && win.showPanel
+        visible: win.inPlayer && win.panelKind === "panel" && win.panelT > 0.01
         radius: 4 * Theme.s
-        x: parent.width - width - 5 * Theme.s
+        x: parent.width - (width + 5 * Theme.s) * win.panelT
         y: stage.y
         height: stage.height
         z: 5
     }
 
     QueuePanel {
-        visible: win.inPlayer && win.showQueue
+        visible: win.inPlayer && win.panelKind === "queue" && win.panelT > 0.01
         radius: 4 * Theme.s
-        x: parent.width - width - 5 * Theme.s
+        x: parent.width - (width + 5 * Theme.s) * win.panelT
         y: stage.y
         height: stage.height
         z: 5
@@ -300,7 +314,9 @@ Window {
         onDelayStep: (ms) => { Player.setSubtitleDelayMs(Player.subtitleDelay + ms); win.osd("Subtitle delay " + ((Player.subtitleDelay) / 1000).toFixed(1) + " s") }
         onCueJump: (d) => win.jumpCue(d)
         z: 10
-        visible: win.inPlayer && (win.edgeMode ? win.uiBottom : win.uiShown)
+        opacity: (win.edgeMode ? win.uiBottom : win.uiShown) ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        visible: win.inPlayer && opacity > 0
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
@@ -411,14 +427,17 @@ Window {
     }
     // message à l'écran quand on utilise un raccourci
     property string osdText: ""
-    function osd(t) { osdText = t; osdTimer.restart() }
+    property string osdLast: ""
+    function osd(t) { osdText = t; osdLast = t; osdTimer.restart() }
     Timer { id: osdTimer; interval: 1200; onTriggered: win.osdText = "" }
     Rectangle {
-        visible: win.inPlayer && win.osdText !== ""
+        opacity: win.osdText !== "" ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 180 } }
+        visible: win.inPlayer && opacity > 0
         z: 20; anchors.horizontalCenter: parent.horizontalCenter; y: 70 * Theme.s
         width: ot.implicitWidth + 28 * Theme.s; height: 34 * Theme.s; radius: 6 * Theme.s
         color: Qt.rgba(0, 0, 0, 0.72)
-        Text { id: ot; anchors.centerIn: parent; text: win.osdText; color: "white"; font.pixelSize: Theme.textPx(9.5) }
+        Text { id: ot; anchors.centerIn: parent; text: win.osdLast; color: "white"; font.pixelSize: Theme.textPx(9.5) }
     }
     Shortcut { sequence: "Space"; enabled: win.inPlayer; onActivated: { Player.toggle(); win.osd(Player.playing ? "Play" : "Pause") } }
     Shortcut { sequence: "F"; onActivated: titleBar.toggleFullscreen() }
