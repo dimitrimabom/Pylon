@@ -1,3 +1,5 @@
+<p align="center"><img src="brand/pylon-icon.svg" width="110" alt="Pylon logo"></p>
+
 # Pylon
 
 **A modern, community-driven media player with a VLC-style interface.**
@@ -13,11 +15,20 @@ Pylon is an attempt to turn a community design into a real, working player.
 
 - **Design:** [VLC Redesign (Community)](https://www.figma.com/design/brj874B5fHJXFv7zJ57enB/VLC-Redesign--Community-?node-id=0-1&p=f&t=UBmIIWOwJHbvGyaN-0) on Figma, by **juxtopposed**.
   Full credit for the layout, flows and visual language goes to them. The design images are *not* included in this repository.
-- **Video presenting the design:** https://www.youtube.com/watch?v=ERFeOgqk324
-- **Author's channel:** https://www.youtube.com/@juxtopposed
+- **The designer's own video about this design:** https://www.youtube.com/watch?v=ERFeOgqk324
+- **The designer's YouTube channel:** https://www.youtube.com/@juxtopposed
 
 The default accent is sky blue (the original design uses orange), and the logo is an electric pylon.
 If you are the design's author and would like something changed or removed, please open an issue.
+
+## Screenshots
+
+These are screenshots of Pylon itself (not of the Figma file).
+
+| Player | Library |
+|---|---|
+| ![Player, dark](docs/phase3-dark.png) | ![Library](docs/phase5-library.png) |
+| ![Subtitles panel](docs/phase4-subtitles.png) | ![Customize the control bar](docs/phase12-customize.png) |
 
 ## Current state (early, Windows first)
 
