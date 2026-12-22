@@ -15,12 +15,21 @@ if getattr(sys, "frozen", False):
     os.environ.setdefault("PYTHON_VLC_MODULE_PATH", str(_base / "vlc"))
     os.environ.setdefault("VLC_PLUGIN_PATH", str(_base / "vlc" / "plugins"))
 
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtCore import QObject, Slot
+from PySide6.QtGui import QCursor, QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterSingletonInstance, qmlRegisterType
 
 from library import EntryModel, Library
 from settings import Settings
 from video import Player, VideoItem
+
+
+class PointerInfo(QObject):
+    """Position réelle de la souris à l'écran (le plein écran ne reçoit pas toujours les survols)."""
+    @Slot(result="QVariantList")
+    def pos(self):
+        p = QCursor.pos()
+        return [p.x(), p.y()]
 
 
 def main() -> int:
@@ -65,6 +74,8 @@ def main() -> int:
     engine = QQmlApplicationEngine()
     engine.addImportPath(str(qml_dir))
     ctx = engine.rootContext()
+    pointer_info = PointerInfo()
+    ctx.setContextProperty("PointerInfo", pointer_info)
     ctx.setContextProperty("shotPath", shot)  # vide = pas de capture
     ctx.setContextProperty("openMenu", menu)  # test : ouvre un menu (audio, subs, speed)
     ctx.setContextProperty("startInPlayer", bool(media) and "--library" not in args)

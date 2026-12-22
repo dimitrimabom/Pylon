@@ -74,6 +74,16 @@ Window {
     Timer { running: openMenu === "edge"; interval: 800; onTriggered: { win.showFullScreen(); edgeStep.start() } }
     Timer { running: openMenu === "open"; interval: 1500; onTriggered: win.openDialog() }
     Timer { id: edgeStep; interval: 1200; onTriggered: win.pointer(win.height - 20) }
+    // plein écran : on lit la vraie position de la souris toutes les 120 ms ; hors des bords haut/bas (ou hors fenêtre), les barres se cachent
+    Timer {
+        running: win.edgeMode; repeat: true; interval: 120
+        onTriggered: {
+            var p = PointerInfo.pos(), y = p[1] - win.y, x = p[0] - win.x
+            var inside = x >= 0 && x < win.width && y >= 0 && y < win.height
+            if (inside && (y < 62 * Theme.s || y > win.height - 82 * Theme.s)) win.pointer(y)
+            else if (!win.uiBusy) { edgeTimer.stop(); win.uiShown = false; win.uiTop = false; win.uiBottom = false }
+        }
+    }
     property bool uiTop: false
     property bool uiBottom: false
     Timer { id: edgeTimer; interval: 250; onTriggered: if (win.edgeMode && !win.uiBusy) { win.uiShown = false; win.uiTop = false; win.uiBottom = false } }
