@@ -48,4 +48,13 @@ QtObject {
     readonly property string pip: "M1 0.5H9A0.5 0.5 0 0 1 9.5 1V7A0.5 0.5 0 0 1 9 7.5H1A0.5 0.5 0 0 1 0.5 7V1A0.5 0.5 0 0 1 1 0.5ZM5.5 4H8.5V6.5H5.5Z"
     // signet, boîte 8 x 10
     readonly property string bookmark: "M1 .5H7V9.2L4 6.8 1 9.2Z"
+    // pages des réglages (boîte 14 x 14)
+    readonly property string shield: "M7 .8L12.3 2.6V7C12.3 10 9.8 12.2 7 13.2 4.2 12.2 1.7 10 1.7 7V2.6Z"
+    readonly property string keyboard: "M1.5 3.5H12.5A1 1 0 0 1 13.5 4.5V9.5A1 1 0 0 1 12.5 10.5H1.5A1 1 0 0 1 .5 9.5V4.5A1 1 0 0 1 1.5 3.5ZM3 6H4M6.5 6H7.5M10 6H11M4 8.3H10"
+    readonly property string sliders: "M1 4H13M1 10H13M9 2V6M5 8V12"
+    readonly property string gauge: "M2 11A5.5 5.5 0 1 1 12 11M7 8L9.5 4.5M3 11H11"
+    readonly property string palette: "M7 .8A6.2 6.2 0 1 0 7 13.2C8 13.2 8.4 12.4 7.8 11.6 7.2 10.8 7.7 10 8.6 10H10.5A2.7 2.7 0 0 0 13.2 7.3C13 3.5 10.5.8 7 .8ZM4 6.2H4.1M6 3.8H6.1M9 4H9.1"
+    readonly property string person: "M7 3.8A2.7 2.7 0 1 0 7.001 3.8ZM2 13C2 10.2 4.2 8.8 7 8.8S12 10.2 12 13"
+    readonly property string record: "M7 2A5 5 0 1 0 7.001 2ZM7 5A2 2 0 1 0 7.001 5Z"
+    readonly property string puzzle: "M2 4H5.5A1.5 1.5 0 1 1 8.5 4H12V7.5A1.5 1.5 0 1 0 12 10.5V12H8.5A1.5 1.5 0 1 0 5.5 12H2Z"
 }

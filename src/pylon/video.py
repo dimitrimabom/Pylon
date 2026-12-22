@@ -93,6 +93,12 @@ class Player(QObject):
             a.append("--freetype-bold")
         a.append("--avcodec-hw=" + ("none" if d["hwdec"] == "none" else "any"))
         a.append(f"--network-caching={int(d['netCache'])}")
+        a.append(f"--file-caching={int(d.get('fileCache', 300))}")
+        a.append(f"--avcodec-threads={int(d.get('perfThreads', 0))}")
+        a.append(f"--avcodec-skiploopfilter={int(d.get('perfLoop', 0))}")
+        a.append("--drop-late-frames" if d.get("perfDrop", True) else "--no-drop-late-frames")
+        if d.get("perfPriority"):
+            a.append("--high-priority")
         return a
 
     def __init__(self):

@@ -33,12 +33,12 @@ Rectangle {
 
     readonly property var pages: [
         { group: "App" },
-        { id: "general", label: "General", glyph: Glyphs.settings, ready: true },
+        { id: "general", label: "General", glyph: Glyphs.sliders, ready: true },
         { id: "interface", label: "Interface", glyph: Glyphs.sidebar, ready: true },
-        { id: "privacy", label: "Privacy", glyph: Glyphs.settings, ready: true },
-        { id: "controls", label: "Controls", glyph: Glyphs.settings, ready: true },
-        { id: "customize", label: "Customize", glyph: Glyphs.settings, ready: true },
-        { id: "profiles", label: "Profiles", glyph: Glyphs.settings, ready: true },
+        { id: "privacy", label: "Privacy", glyph: Glyphs.shield, ready: true },
+        { id: "controls", label: "Controls", glyph: Glyphs.keyboard, ready: true },
+        { id: "customize", label: "Customize", glyph: Glyphs.palette, ready: true },
+        { id: "profiles", label: "Profiles", glyph: Glyphs.person, ready: true },
         { group: "Media" },
         { id: "playback", label: "Playback", glyph: Glyphs.playFill, ready: true },
         { id: "video", label: "Video", glyph: Glyphs.videos, ready: true },
@@ -47,9 +47,9 @@ Rectangle {
         { id: "library", label: "Library", glyph: Glyphs.folderBig, ready: true },
         { group: "System" },
         { id: "network", label: "Network", glyph: Glyphs.network, ready: true },
-        { id: "performance", label: "Performance", glyph: Glyphs.settings, ready: true },
-        { id: "recording", label: "Recording", glyph: Glyphs.settings, ready: false },
-        { id: "extensions", label: "Extensions", glyph: Glyphs.settings, ready: false }
+        { id: "performance", label: "Performance", glyph: Glyphs.gauge, ready: true },
+        { id: "recording", label: "Recording", glyph: Glyphs.record, ready: false },
+        { id: "extensions", label: "Extensions", glyph: Glyphs.puzzle, ready: false }
     ]
     readonly property var titles: ({ general: "Global Settings", interface: "Interface Settings", playback: "Playback Preferences", library: "Library Settings", privacy: "Privacy", controls: "Keyboard Shortcuts", customize: "Customize the Control Bar", profiles: "Profiles", video: "Video Settings", audio: "Audio Settings", network: "Network Settings", performance: "Performance", subtitles: "Subtitle Defaults" })
 
@@ -62,7 +62,7 @@ Rectangle {
         ],
         interface: [
             { sec: "Playback Controls" },
-            { label: "Auto-hide the controls", type: "choice", key: "autohide", opts: [["fullscreen", "In fullscreen only"], ["always", "Always"], ["never", "Never"]] },
+            { hint: "When the bars over the video fade away.", label: "Auto-hide the controls", type: "choice", key: "autohide", opts: [["fullscreen", "In fullscreen only"], ["always", "Always"], ["never", "Never"]] },
             { label: "Hide after", type: "slider", key: "hideAfter", min: 0, max: 10, unit: " s" }
         ],
         subtitles: [
@@ -73,7 +73,7 @@ Rectangle {
         ],
         privacy: [
             { sec: "History" },
-            { label: "Remember playback position", type: "toggle", key: "remember" },
+            { hint: "Pylon keeps where you stopped in each video. Nothing leaves your computer.", label: "Remember playback position", type: "toggle", key: "remember" },
             { label: "Clear watch history", type: "button", text: "Clear" }
         ],
         controls: [
@@ -100,16 +100,23 @@ Rectangle {
         ],
         network: [
             { sec: "Streaming (applies at next launch)" },
-            { label: "Network buffer", type: "choice", key: "netCache", opts: [[500, "0.5 s"], [1000, "1 s"], [3000, "3 s"], [5000, "5 s"]] }
+            { hint: "Longer means fewer interruptions on a weak connection, but playback starts later.", label: "Network buffer", type: "choice", key: "netCache", opts: [[500, "0.5 s"], [1000, "1 s"], [3000, "3 s"], [5000, "5 s"]] }
         ],
         performance: [
             { sec: "Decoding (applies at next launch)" },
-            { label: "Hardware decoding", type: "choice", key: "hwdec", opts: [["any", "Automatic"], ["none", "Off (software)"]] }
+            { label: "Hardware-accelerated decoding", type: "choice", key: "hwdec", opts: [["any", "Automatic"], ["none", "Off (software)"]], hint: "Uses your graphics card to decode video. Turn it off if you see green or broken pictures." },
+            { label: "Decoding threads", type: "choice", key: "perfThreads", opts: [[0, "Automatic"], [1, "1"], [2, "2"], [4, "4"], [8, "8"]], hint: "How many processor cores decode the video. Automatic is right for almost everyone." },
+            { label: "Skip the loop filter", type: "choice", key: "perfLoop", opts: [[0, "Never"], [1, "Non-reference frames"], [4, "Always"]], hint: "Makes heavy H.264 videos lighter on a slow computer, at the cost of a little picture quality." },
+            { sec: "Smooth playback" },
+            { label: "Drop frames when the system can't keep up", type: "toggle", key: "perfDrop", hint: "Keeps sound and picture in sync on a slow computer by skipping late frames." },
+            { label: "High process priority", type: "toggle", key: "perfPriority", hint: "Asks Windows to give Pylon more processor time. Other programs may slow down." },
+            { sec: "Cache (applies at next launch)" },
+            { label: "File cache", type: "choice", key: "fileCache", opts: [[300, "0.3 s"], [1000, "1 s"], [3000, "3 s"]], hint: "How much of a local file is read ahead. Raise it for files on a slow disk or a network drive." }
         ],
         playback: [
             { sec: "Startup" },
             { label: "Start playing automatically", type: "toggle", key: "autoplay" },
-            { label: "Resume where you left off", type: "choice", key: "resumeMode", opts: [["ask", "Ask me"], ["always", "Automatically"], ["never", "Never"]] },
+            { hint: "What to do when you open a video you already watched part of.", label: "Resume where you left off", type: "choice", key: "resumeMode", opts: [["ask", "Ask me"], ["always", "Automatically"], ["never", "Never"]] },
             { label: "Default playback speed", type: "choice", key: "speed", opts: [[0.5, "0.5×"], [0.75, "0.75×"], [1.0, "1×"], [1.25, "1.25×"], [1.5, "1.5×"], [2.0, "2×"]] }
         ]
     })
@@ -166,7 +173,19 @@ Rectangle {
                 Item {
                     width: col.width; height: modelData.sec ? 30 * Theme.s : 32 * Theme.s
                     Text { visible: !!modelData.sec; anchors.verticalCenter: parent.verticalCenter; text: modelData.sec || ""; color: "#dcdcdc"; font.pixelSize: Theme.textPx(9.4) }
-                    Text { visible: !modelData.sec; anchors.verticalCenter: parent.verticalCenter; text: modelData.label || ""; color: "#8f8f8f"; font.pixelSize: Theme.textPx(8.4) }
+                    Text { id: lbl; visible: !modelData.sec; anchors.verticalCenter: parent.verticalCenter; text: modelData.label || ""; color: "#8f8f8f"; font.pixelSize: Theme.textPx(8.4) }
+                    // icône ⓘ : explication au survol
+                    Rectangle {
+                        visible: !!modelData.hint; x: lbl.width + 8 * Theme.s; anchors.verticalCenter: parent.verticalCenter
+                        width: 13 * Theme.s; height: width; radius: width / 2; color: "transparent"; border.width: 1; border.color: hi.containsMouse ? Theme.accent : "#666"
+                        Text { anchors.centerIn: parent; text: "i"; color: hi.containsMouse ? Theme.accent : "#888"; font.pixelSize: Theme.textPx(7.2); font.bold: true }
+                        MouseArea { id: hi; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true }
+                        Rectangle {
+                            visible: hi.containsMouse; z: 20; x: -8 * Theme.s; y: 18 * Theme.s; width: Math.min(260 * Theme.s, hint.implicitWidth + 16 * Theme.s); height: hint.implicitHeight + 12 * Theme.s
+                            radius: 4 * Theme.s; color: "#242424"; border.color: "#3a3a3a"
+                            Text { id: hint; x: 8 * Theme.s; y: 6 * Theme.s; width: parent.width - 16 * Theme.s; wrapMode: Text.WordWrap; text: modelData.hint || ""; color: "#d0d0d0"; font.pixelSize: Theme.textPx(7.8) }
+                        }
+                    }
 
                     // segmenté (thème)
                     Row {
