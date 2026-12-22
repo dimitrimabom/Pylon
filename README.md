@@ -23,7 +23,7 @@ If you are the design's author and would like something changed or removed, plea
 
 ## Try it (early alpha, Windows)
 
-**[Download Pylon-Setup-0.1.0.exe](https://github.com/dimitrimabom/Pylon/releases/latest)** from the Releases page (pre-release, 64-bit Windows, no VLC installation needed).
+**[Download Pylon-Setup-0.1.0.exe](https://github.com/dimitrimabom/Pylon/releases/tag/v0.1.0-alpha)** from the Releases page (pre-release, 64-bit Windows, no VLC installation needed).
 
 - This is an **early alpha**: you can see what already works and what is still missing. Expect rough edges.
 - The installer is **not code-signed yet**, so Windows SmartScreen may warn you ("More info" → "Run anyway"). You can check the SHA-256 shown in the release notes.
