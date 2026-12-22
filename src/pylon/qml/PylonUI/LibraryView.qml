@@ -4,6 +4,7 @@ import Pylon
 // Écran « bibliothèque » : barre latérale, en-tête (fil d'Ariane, recherche, affichage) et contenu.
 Item {
     id: root
+    signal networkRequested
     property string section: "home"      // home, videos, music, recent
     property string playingPath: ""
     property bool gridMode: true
@@ -43,6 +44,7 @@ Item {
         current: root.section
         onNavigate: (s) => root.section = s
         onAddClicked: root.addRequested()
+        onNetworkClicked: root.networkRequested()
     }
 
     Item {

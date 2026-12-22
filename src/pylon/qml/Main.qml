@@ -203,6 +203,7 @@ Window {
         section: startSection
         onOpenMedia: (path, paths) => win.playMedia(path, paths)
         onAddRequested: folderDialog.open()
+        onNetworkRequested: win.openDialog()
         Component.onCompleted: if (startBrowse !== "") browseTo(startBrowse)
     }
 
@@ -291,8 +292,6 @@ Window {
         id: mini
         z: 2
         visible: !win.inPlayer && Player.hasMedia
-        x: parent.width - width - 7 * Theme.s
-        y: parent.height - height - 7 * Theme.s
         title: Player.title
         folderName: {
             var p = Player.path.replace(/\\/g, "/").split("/")
@@ -302,7 +301,30 @@ Window {
         playing: Player.playing
         onToggle: Player.toggle()
         onCloseClicked: Player.stop()
+        onDropped: win.snapMini(true)
     }
+    // la miniature s'accroche au coin le plus proche (haut/bas, gauche/droite) et suit le redimensionnement
+    property bool miniLeft: false
+    property bool miniTop: false
+    function snapMini(fromDrag) {
+        if (fromDrag) {
+            miniLeft = mini.x + mini.width / 2 < width / 2
+            miniTop = mini.y + mini.height / 2 < (height + titleBar.height) / 2
+        }
+        miniAnim.to = {x: miniLeft ? 7 * Theme.s : width - mini.width - 7 * Theme.s,
+                       y: miniTop ? titleBar.height + 7 * Theme.s : height - mini.height - 7 * Theme.s}
+        if (fromDrag) { miniX.to = miniAnim.to.x; miniY.to = miniAnim.to.y; miniMove.restart() }
+        else { mini.x = miniAnim.to.x; mini.y = miniAnim.to.y }
+    }
+    QtObject { id: miniAnim; property var to: ({x: 0, y: 0}) }
+    ParallelAnimation {
+        id: miniMove
+        NumberAnimation { id: miniX; target: mini; property: "x"; duration: 200; easing.type: Easing.OutCubic }
+        NumberAnimation { id: miniY; target: mini; property: "y"; duration: 200; easing.type: Easing.OutCubic }
+    }
+    onWidthChanged: snapMini(false)
+    onHeightChanged: snapMini(false)
+    Component.onCompleted: snapMini(false)
 
     SidePanel {
         id: sidePanel

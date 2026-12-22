@@ -6,6 +6,7 @@ Rectangle {
     property string current: "home"
     signal navigate(string section)
     signal addClicked
+    signal networkClicked
 
     color: Theme.sideBg
     radius: 4 * Theme.s
@@ -15,7 +16,7 @@ Rectangle {
         { id: "home", label: "Home", glyph: Glyphs.home, ready: true },
         { id: "videos", label: "Videos", glyph: Glyphs.videos, ready: true },
         { id: "music", label: "Music", glyph: Glyphs.music, ready: true },
-        { id: "network", label: "Network", glyph: Glyphs.network, ready: false },
+        { id: "network", label: "Network", glyph: Glyphs.network, ready: true },
         { id: "playlists", label: "Playlists", glyph: Glyphs.playlists, ready: true },
         { id: "recent", label: "Recent", glyph: Glyphs.recent, ready: true }
     ]
@@ -63,7 +64,7 @@ Rectangle {
                 glyph: modelData.glyph
                 ready: modelData.ready
                 active: root.current === modelData.id
-                onTap: root.navigate(modelData.id)
+                onTap: modelData.id === "network" ? root.networkClicked() : root.navigate(modelData.id)
             }
         }
         Row { label: "Add item"; glyph: Glyphs.add; onTap: root.addClicked() }

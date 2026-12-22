@@ -10,6 +10,14 @@ Rectangle {
     property bool playing: false
     signal toggle
     signal closeClicked
+    signal dropped          // lâché après un déplacement : Main l'accroche au coin le plus proche
+    // déplacement à la souris par n'importe quel endroit libre de la carte
+    MouseArea {
+        anchors.fill: parent
+        drag.target: root
+        cursorShape: drag.active ? Qt.ClosedHandCursor : Qt.ArrowCursor
+        onReleased: root.dropped()
+    }
 
     readonly property real previewX: 5 * Theme.s
     readonly property real previewY: 5 * Theme.s
