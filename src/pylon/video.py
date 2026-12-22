@@ -400,6 +400,33 @@ class Player(QObject):
             return []
         return self._tracks(self._mp.video_get_spu_description(), self._mp.video_get_spu())
 
+    @Slot(result=str)
+    def nextFrame(self):
+        """Image suivante (touche E, comme dans VLC) : met en pause puis avance d'une image."""
+        if self._closed or not self._has_media:
+            return ""
+        if self._mp.get_state() == vlc.State.Playing:
+            self._mp.set_pause(1)
+        self._mp.next_frame()
+        self.changed.emit()
+        return "Next frame"
+
+    @Slot(str, result=str)
+    def cycleTrack(self, kind):
+        """Piste suivante (V : sous-titres, B : audio, comme dans VLC) ; renvoie son nom."""
+        if self._closed:
+            return ""
+        tracks = self.subtitleTracks() if kind == "subs" else self.audioTracks()
+        if not tracks:
+            return ""
+        cur = next((i for i, t in enumerate(tracks) if t["current"]), -1)
+        t = tracks[(cur + 1) % len(tracks)]
+        if kind == "subs":
+            self._mp.video_set_spu(t["id"])
+        else:
+            self._mp.audio_set_track(t["id"])
+        return t["name"]
+
     @Slot(int)
     def setAudioTrack(self, tid):
         if not self._closed:

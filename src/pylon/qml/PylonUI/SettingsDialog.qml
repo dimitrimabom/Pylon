@@ -94,7 +94,18 @@ Rectangle {
             { label: "Open a stream or playlist", type: "info", text: "Ctrl+U" },
             { label: "Queue", type: "info", text: "Q" },
             { label: "Add a bookmark", type: "info", text: "Ctrl+B" },
-            { label: "Light / dark theme", type: "info", text: "L" }
+            { label: "Light / dark theme", type: "info", text: "L" },
+            { sec: "Familiar from VLC" },
+            { label: "Next / previous in the queue", type: "info", text: "N / P" },
+            { label: "Stop", type: "info", text: "S" },
+            { label: "Jump 3 s / 10 s / 1 min", type: "info", text: "Shift / Alt / Ctrl + ← →" },
+            { label: "Next frame", type: "info", text: "E" },
+            { label: "Subtitle track / audio track", type: "info", text: "V / B" },
+            { label: "Subtitle delay − / +", type: "info", text: "G / H" },
+            { label: "Audio delay − / +", type: "info", text: "J / K" },
+            { label: "Aspect ratio", type: "info", text: "A" },
+            { label: "Speed − / normal / +", type: "info", text: "−  /  =  /  +" },
+            { label: "Show elapsed time", type: "info", text: "T" }
         ],
         video: [
             { sec: "Picture" },

@@ -448,6 +448,34 @@ Window {
     Shortcut { sequence: "Right"; onActivated: { Player.seekBy(5000); win.osd("+5 s") } }
     Shortcut { sequence: "Up"; onActivated: { Player.setVolume(Math.min(1, Player.volume + 0.05)); win.osd("Volume " + Math.round(Math.min(1, Player.volume + 0.05) * 100) + " %") } }
     Shortcut { sequence: "Down"; onActivated: { Player.setVolume(Math.max(0, Player.volume - 0.05)); win.osd("Volume " + Math.round(Math.max(0, Player.volume - 0.05) * 100) + " %") } }
+    // raccourcis compatibles VLC (pour ceux qui en viennent)
+    Shortcut { sequence: "N"; enabled: win.inPlayer; onActivated: { Player.next(); win.osd("Next") } }
+    Shortcut { sequence: "P"; enabled: win.inPlayer; onActivated: { Player.previous(); win.osd("Previous") } }
+    Shortcut { sequence: "S"; enabled: win.inPlayer; onActivated: Player.stop() }
+    Shortcut { sequence: "T"; enabled: win.inPlayer; onActivated: win.osd(win.fmtTime(Player.position * Player.duration) + " / " + win.fmtTime(Player.duration)) }
+    Shortcut { sequence: "E"; enabled: win.inPlayer; onActivated: win.osd(Player.nextFrame()) }
+    Shortcut { sequence: "Shift+Left"; enabled: win.inPlayer; onActivated: { Player.seekBy(-3000); win.osd("−3 s") } }
+    Shortcut { sequence: "Shift+Right"; enabled: win.inPlayer; onActivated: { Player.seekBy(3000); win.osd("+3 s") } }
+    Shortcut { sequence: "Alt+Left"; enabled: win.inPlayer; onActivated: { Player.seekBy(-10000); win.osd("−10 s") } }
+    Shortcut { sequence: "Alt+Right"; enabled: win.inPlayer; onActivated: { Player.seekBy(10000); win.osd("+10 s") } }
+    Shortcut { sequence: "Ctrl+Left"; enabled: win.inPlayer; onActivated: { Player.seekBy(-60000); win.osd("−1 min") } }
+    Shortcut { sequence: "Ctrl+Right"; enabled: win.inPlayer; onActivated: { Player.seekBy(60000); win.osd("+1 min") } }
+    Shortcut { sequence: "V"; enabled: win.inPlayer; onActivated: win.osd("Subtitles: " + Player.cycleTrack("subs")) }
+    Shortcut { sequence: "B"; enabled: win.inPlayer; onActivated: win.osd("Audio: " + Player.cycleTrack("audio")) }
+    Shortcut { sequence: "G"; enabled: win.inPlayer; onActivated: { Player.setSubtitleDelayMs(Player.subtitleDelay - 50); win.osd("Subtitle delay " + (Player.subtitleDelay / 1000).toFixed(2) + " s") } }
+    Shortcut { sequence: "H"; enabled: win.inPlayer; onActivated: { Player.setSubtitleDelayMs(Player.subtitleDelay + 50); win.osd("Subtitle delay " + (Player.subtitleDelay / 1000).toFixed(2) + " s") } }
+    Shortcut { sequence: "J"; enabled: win.inPlayer; onActivated: { Player.setAudioDelayMs(Player.audioDelay - 50); win.osd("Audio delay " + (Player.audioDelay / 1000).toFixed(2) + " s") } }
+    Shortcut { sequence: "K"; enabled: win.inPlayer; onActivated: { Player.setAudioDelayMs(Player.audioDelay + 50); win.osd("Audio delay " + (Player.audioDelay / 1000).toFixed(2) + " s") } }
+    Shortcut { sequence: "A"; enabled: win.inPlayer; onActivated: { var o = ["", "16:9", "4:3", "1:1", "21:9"], i = o.indexOf(Settings.data.aspect); var n = o[(i + 1) % o.length]; Settings.set("aspect", n); win.osd("Aspect ratio: " + (n === "" ? "Original" : n)) } }
+    Shortcut { sequence: "+"; enabled: win.inPlayer; onActivated: win.stepRate(1) }
+    Shortcut { sequence: "="; enabled: win.inPlayer; onActivated: { Player.setRate(1.0); win.osd("Speed 1×") } }
+    Shortcut { sequence: "-"; enabled: win.inPlayer; onActivated: win.stepRate(-1) }
+    function stepRate(d) {
+        var r = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 4.0], i = 3, best = 99
+        for (var k = 0; k < r.length; k++) if (Math.abs(r[k] - Player.rate) < best) { best = Math.abs(r[k] - Player.rate); i = k }
+        var n = r[Math.max(0, Math.min(r.length - 1, i + d))]
+        Player.setRate(n); osd("Speed " + n + "×")
+    }
     Shortcut { sequence: "Q"; enabled: win.inPlayer; onActivated: { win.showQueue = !win.showQueue; win.showPanel = false } }
     Shortcut { sequence: "Ctrl+B"; enabled: win.inPlayer; onActivated: win.addBookmark() }
     Shortcut { sequence: "M"; onActivated: { Player.toggleMute(); win.osd("Mute") } }
