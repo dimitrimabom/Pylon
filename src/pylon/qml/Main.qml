@@ -59,7 +59,11 @@ Window {
     // plein écran : les barres n'apparaissent que près des bords haut et bas, et disparaissent dès qu'on s'en éloigne
     readonly property bool edgeMode: inPlayer && fullscreen
     readonly property bool uiBusy: accentPopup.visible || audioMenu.visible || subMenu.visible || speedMenu.visible || held >= 0
+    // curseur : visible dès que la souris bouge, caché après 1,5 s d'immobilité en plein écran
+    property bool curHidden: false
+    Timer { id: cursorTimer; interval: 1500; onTriggered: win.curHidden = true }
     function pointer(y) {
+        curHidden = false; cursorTimer.restart()
         if (!edgeMode) { poke(); return }
         var t = y < 62 * Theme.s, b = y > height - 82 * Theme.s
         if (t || b || uiBusy) {
@@ -153,9 +157,13 @@ Window {
     Timer { id: holdTimer; interval: 600; onTriggered: win.held = -1 }
     onFullscreenChanged: { if (fullscreen) { uiShown = false; uiTop = false; uiBottom = false } else poke() }
 
+    // au-dessus de tout (z élevé) : voit la souris même au-dessus de la vidéo ou des barres, sans la bloquer
     Item {
-        anchors.fill: parent
-        HoverHandler { onPointChanged: win.pointer(point.position.y) }
+        anchors.fill: parent; z: 1000
+        HoverHandler {
+            onPointChanged: win.pointer(point.position.y)
+            onHoveredChanged: if (!hovered && win.edgeMode) edgeTimer.restart()
+        }
     }
 
     TitleBar {
@@ -262,8 +270,9 @@ Window {
         z: 4
         visible: win.videoShown
         x: win.vx; y: win.vy; width: win.vw; height: win.vh
-        cursorShape: (win.fullscreen && !win.uiShown) ? Qt.BlankCursor : Qt.ArrowCursor
-        onClicked: win.inPlayer ? Player.toggle() : win.screen = "player"
+        cursorShape: (win.fullscreen && win.curHidden) ? Qt.BlankCursor : Qt.ArrowCursor
+        onClicked: { if (win.edgeMode && !win.uiBusy) { win.uiShown = false; win.uiTop = false; win.uiBottom = false }
+                     win.inPlayer ? Player.toggle() : win.screen = "player" }
         onDoubleClicked: if (win.inPlayer) titleBar.toggleFullscreen()
         onWheel: (w) => { if (win.inPlayer) win.stepVolume(w.angleDelta.y > 0 ? 0.05 : -0.05) }
     }
