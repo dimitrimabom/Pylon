@@ -1,4 +1,4 @@
-<p align="center"><img src="brand/pylon-icon.svg" width="110" alt="Pylon logo"></p>
+<p align="center"><img src="brand/banner.svg" alt="Pylon — a modern, community-driven media player with a VLC-style interface"></p>
 
 # Pylon
 
