@@ -21,6 +21,20 @@ Pylon is an attempt to turn a community design into a real, working player.
 The default accent is sky blue (the original design uses orange), and the logo is an electric pylon.
 If you are the design's author and would like something changed or removed, please open an issue.
 
+## Try it (early alpha, Windows)
+
+**[Download Pylon-Setup-0.1.0.exe](https://github.com/dimitrimabom/Pylon/releases/latest)** from the Releases page (pre-release, 64-bit Windows, no VLC installation needed).
+
+- This is an **early alpha**: you can see what already works and what is still missing. Expect rough edges.
+- The installer is **not code-signed yet**, so Windows SmartScreen may warn you ("More info" → "Run anyway"). You can check the SHA-256 shown in the release notes.
+- It installs for the current user and does not need administrator rights. Your files are never modified.
+
+### Tell us what you think
+- 🐞 Found a bug? [Open a bug report](https://github.com/dimitrimabom/Pylon/issues/new/choose)
+- 💡 Missing something? [Suggest an idea](https://github.com/dimitrimabom/Pylon/issues/new/choose)
+- 🆘 Stuck? [Ask for support](https://github.com/dimitrimabom/Pylon/issues/new/choose) (choose "I need support using Pylon")
+- 💬 Just chatting or asking a question: [Discussions](https://github.com/dimitrimabom/Pylon/discussions)
+
 ## Screenshots
 
 These are screenshots of Pylon itself (not of the Figma file).

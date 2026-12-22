@@ -1,0 +1,36 @@
+name: Bug report
+description: Something does not work as expected
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for testing Pylon! This is an early alpha, so bugs are expected and very useful to us.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, what happened instead? A screenshot helps.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Open a video\n2. Click ...\n3. ..."
+  - type: input
+    id: version
+    attributes:
+      label: Pylon version
+      placeholder: "0.1.0-alpha"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Windows version
+      placeholder: "Windows 11 23H2"
+  - type: input
+    id: media
+    attributes:
+      label: File type (if related to a file)
+      placeholder: "MKV, H.265, 4K, with .srt subtitles"
