@@ -1,137 +1,85 @@
 import QtQuick
-import QtQuick.Controls.Basic
 import QtQuick.Shapes
 import QtQuick.Dialogs
 import Pylon
 
-// Fenêtre « New Playlist » du design : nom, puis fichiers (glisser-déposer ou parcourir), Cancel / Save.
-Popup {
+// « New Playlist » : nom, vignette et fichiers (glissés dans la zone ou choisis).
+PDialog {
     id: root
     property var files: []
+    property string thumb: ""
     signal created(int id)
 
-    modal: true
-    popupType: Popup.Item
-    z: 200
-    width: 417 * Theme.s
-    height: 344 * Theme.s
-    padding: 0
-    closePolicy: Popup.CloseOnEscape
-    x: parent ? (parent.width - width) / 2 : 0
-    y: parent ? (parent.height - height) / 2 : 0
-    onAboutToShow: { nameField.text = ""; files = [] }
-    onOpened: nameField.forceActiveFocus()
-
-    Overlay.modal: Rectangle { color: "#99000000" }
-    background: Rectangle { color: "#262626"; radius: 6 * Theme.s; border.color: "#333333" }
-
-    // barre de titre
-    Rectangle {
-        width: parent.width; height: 29 * Theme.s
-        color: "#0e0e0e"; radius: 6 * Theme.s
-        Rectangle { y: parent.height - 6 * Theme.s; width: parent.width; height: 6 * Theme.s; color: parent.color }
-        Text { x: 11 * Theme.s; anchors.verticalCenter: parent.verticalCenter; text: "New Playlist"; color: "#bdbdbd"; font.pixelSize: Theme.textPx(7.8) }
-        IconButton {
-            anchors.right: parent.right; anchors.rightMargin: 11 * Theme.s
-            anchors.verticalCenter: parent.verticalCenter
-            vw: 8; vh: 8; strokePath: Glyphs.close
-            onClicked: root.close()
-        }
+    title: qsTr("New Playlist")
+    width: 713 * Theme.s; height: 589 * Theme.s
+    canSave: name.text.trim() !== ""
+    function start(list) { files = list; thumb = ""; name.text = ""; open() }
+    function add(urls) {
+        var l = files.slice()
+        for (var i = 0; i < urls.length; i++) for (var p of Library.mediaOf(urls[i].toString())) if (l.indexOf(p) < 0) l.push(p)
+        files = l
     }
+    onOpened: name.focusInput()
+    onSaved: root.created(Library.createPlaylist(name.text, files, thumb))
 
-    Text { x: 12 * Theme.s; y: 40 * Theme.s; text: "Playlist Details"; color: "#cfcfcf"; font.pixelSize: Theme.textPx(9) }
-    Text { x: 12 * Theme.s; y: 58 * Theme.s; text: "The playlist will be saved and displayed with this title and thumbnail."; color: "#6c6c6c"; font.pixelSize: Theme.textPx(7.4) }
-    Rectangle {
-        x: 12 * Theme.s; y: 76 * Theme.s
-        width: parent.width - 24 * Theme.s; height: 20 * Theme.s
-        radius: 3 * Theme.s; color: "#0e0e0e"; border.color: nameField.activeFocus ? Theme.accent : "#1a1a1a"
-        TextInput {
-            id: nameField
-            x: 8 * Theme.s; width: parent.width - 16 * Theme.s
-            anchors.verticalCenter: parent.verticalCenter
-            color: "#d8d8d8"; font.pixelSize: Theme.textPx(7.8); clip: true
-            Text { visible: !nameField.text; text: "e.g., Favorite Videos"; color: "#555555"; font: nameField.font }
-        }
+    component Line: PText { x: 20 * Theme.s; property real cy: 0; y: Math.round(cy * Theme.s - height / 2) }
+    component Plus: Rectangle {
+        property bool hot: false
+        height: 30 * Theme.s; radius: Theme.radiusInner; color: hot ? Theme.controlHover : Theme.addBg
+        SvgIcon { name: "add"; anchors.centerIn: parent }
     }
+    Line { cy: 86.5; text: qsTr("Playlist Details"); font.pixelSize: Theme.fontTitle; color: Theme.title }
+    Line { cy: 117; text: qsTr("The playlist will be saved and displayed with this title and thumbnail."); color: Theme.textDim }
+    PTextField { id: name; x: 20 * Theme.s; y: 152 * Theme.s; width: 541 * Theme.s; height: 37 * Theme.s; placeholder: qsTr("e.g., Favorite Videos"); onAccepted: if (root.canSave) { root.saved(); root.close() } }
+    Rectangle {
+        x: 581 * Theme.s; y: 79 * Theme.s; width: 112 * Theme.s; height: width
+        radius: Theme.radius; color: Theme.fieldBorder
+        Rectangle {
+            anchors.fill: parent; anchors.margins: Theme.border; radius: Theme.radiusInner; color: Theme.track
+            Image { anchors.fill: parent; source: root.thumb; fillMode: Image.PreserveAspectCrop; sourceSize.height: 220; asynchronous: true }
+        }
+        Plus { visible: root.thumb === "" || thumbArea.containsMouse; x: 41 * Theme.s; y: 41 * Theme.s; width: height; hot: thumbArea.containsMouse }
+        Tap { id: thumbArea; anchors.fill: parent; label: qsTr("Choose a thumbnail"); onTapped: pickThumb.open() }
+        DropArea { anchors.fill: parent; onDropped: (d) => { if (d.hasUrls) root.thumb = d.urls[0].toString() } }
+    }
+    Rectangle { x: 20 * Theme.s; y: 210 * Theme.s; width: 673 * Theme.s; height: 2 * Theme.s; color: Theme.dialogRule }
+    Line { cy: 245.5; text: qsTr("Select Files"); font.pixelSize: Theme.fontTitle; color: Theme.title }
+    Line { cy: 276; text: qsTr("These files will be added to the playlist."); color: Theme.textDim }
 
-    Text { x: 12 * Theme.s; y: 118 * Theme.s; text: "Select Files"; color: "#cfcfcf"; font.pixelSize: Theme.textPx(9) }
-    Text { x: 12 * Theme.s; y: 136 * Theme.s; text: "These files will be added to the playlist."; color: "#6c6c6c"; font.pixelSize: Theme.textPx(7.4) }
-
-    Item {
+    Rectangle {
         id: zone
-        x: 12 * Theme.s; y: 154 * Theme.s
-        width: parent.width - 24 * Theme.s; height: 130 * Theme.s
-        Rectangle { anchors.fill: parent; color: "#0e0e0e"; radius: 2 * Theme.s }
+        x: 20 * Theme.s; y: 309 * Theme.s; width: 673 * Theme.s; height: 186 * Theme.s
+        color: Theme.track; radius: Theme.radiusInner
         Shape {
             anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
             ShapePath {
-                strokeColor: drop.containsDrag ? Theme.accent : "#3a3a3a"
-                strokeWidth: 1; strokeStyle: ShapePath.DashLine; dashPattern: [3, 3]
+                strokeColor: drop.containsDrag ? Theme.accent : Theme.dropEdge
+                strokeWidth: Theme.border; strokeStyle: ShapePath.DashLine; dashPattern: [2, 2]; capStyle: ShapePath.FlatCap
                 fillColor: "transparent"
-                startX: 0.5; startY: 0.5
-                PathLine { x: zone.width - 0.5; y: 0.5 }
-                PathLine { x: zone.width - 0.5; y: zone.height - 0.5 }
-                PathLine { x: 0.5; y: zone.height - 0.5 }
-                PathLine { x: 0.5; y: 0.5 }
+                PathRectangle { x: Theme.s; y: Theme.s; width: zone.width - 2 * Theme.s; height: zone.height - 2 * Theme.s; radius: 3 * Theme.s }
             }
         }
-        Column {
-            anchors.centerIn: parent
-            spacing: 8 * Theme.s
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: root.files.length > 0 ? root.files.length + " fichier(s) sélectionné(s)" : "Drag files into the box or click here to select files."
-                color: root.files.length > 0 ? "#d8d8d8" : "#555555"
-                font.pixelSize: Theme.textPx(7.8)
-            }
-            Rectangle {
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: 46 * Theme.s; height: 17 * Theme.s; radius: 3 * Theme.s; color: "#1c1c1c"
-                Icon { anchors.centerIn: parent; vw: 16; vh: 16; scale: 0.7; strokeWidth: 1.2; strokePath: Glyphs.add; color: "#8f8f8f" }
-            }
+        PText {
+            anchors.horizontalCenter: parent.horizontalCenter; anchors.horizontalCenterOffset: -4 * Theme.s; y: Math.round(68 * Theme.s - height / 2)
+            text: root.files.length === 0 ? qsTr("Drag files into the box or click here to select files.") : root.files.length === 1 ? qsTr("1 file selected") : qsTr("%1 files selected").arg(root.files.length)
+            color: root.files.length ? Theme.title : Theme.textFaint
         }
-        DropArea {
-            id: drop
-            anchors.fill: parent
-            onDropped: (d) => {
-                if (!d.hasUrls) return
-                var l = root.files.slice()
-                for (var i = 0; i < d.urls.length; i++) l.push(d.urls[i].toString())
-                root.files = l
-            }
-        }
-        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pick.open() }
+        Plus { x: 291 * Theme.s; y: 96 * Theme.s; width: 84 * Theme.s; hot: area.containsMouse }
+        DropArea { id: drop; anchors.fill: parent; onDropped: (d) => { if (d.hasUrls) root.add(d.urls) } }
+        Tap { id: area; anchors.fill: parent; label: qsTr("Select Files"); onTapped: pick.open() }
     }
-
     FileDialog {
         id: pick
-        title: "Choisir des fichiers"
+        title: qsTr("Select Files")
         fileMode: FileDialog.OpenFiles
-        nameFilters: ["Vidéos et musique (*.mp4 *.mkv *.avi *.mov *.webm *.wmv *.flv *.m4v *.ts *.mp3 *.flac *.ogg *.wav *.m4a *.aac)", "Tous les fichiers (*)"]
-        onAccepted: {
-            var l = root.files.slice()
-            for (var i = 0; i < selectedFiles.length; i++) l.push(selectedFiles[i].toString())
-            root.files = l
-        }
+        nameFilters: [qsTr("Videos and music") + " (" + mediaGlobs + ")", qsTr("All files") + " (*)"]
+        onAccepted: root.add(selectedFiles)
     }
-
-    // boutons
-    Rectangle {
-        x: 12 * Theme.s; y: parent.height - 30 * Theme.s
-        width: 58 * Theme.s; height: 19 * Theme.s; radius: 3 * Theme.s
-        color: cancelMa.containsMouse ? "#2e2e2e" : "#1c1c1c"
-        Text { anchors.centerIn: parent; text: "Cancel"; color: "#bdbdbd"; font.pixelSize: Theme.textPx(7.8) }
-        MouseArea { id: cancelMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.close() }
-    }
-    Rectangle {
-        readonly property bool ok: nameField.text.trim() !== ""
-        x: parent.width - width - 12 * Theme.s; y: parent.height - 30 * Theme.s
-        width: 58 * Theme.s; height: 19 * Theme.s; radius: 3 * Theme.s
-        color: ok ? Theme.accent : "#1c1c1c"
-        Text { anchors.centerIn: parent; text: "Save"; color: parent.ok ? Theme.accentText : "#4a4a4a"; font.pixelSize: Theme.textPx(7.8) }
-        MouseArea {
-            anchors.fill: parent; enabled: parent.ok; cursorShape: Qt.PointingHandCursor
-            onClicked: { root.created(Library.createPlaylist(nameField.text, root.files)); root.close() }
-        }
+    FileDialog {
+        id: pickThumb
+        title: qsTr("Choose a thumbnail")
+        nameFilters: [qsTr("Images") + " (*.jpg *.jpeg *.png *.webp *.bmp)"]
+        onAccepted: root.thumb = selectedFile.toString()
     }
 }

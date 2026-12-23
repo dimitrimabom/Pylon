@@ -1,381 +1,231 @@
 import QtQuick
 import Pylon
 
-// Écran « bibliothèque » : barre latérale, en-tête (fil d'Ariane, recherche, affichage) et contenu.
+// Bibliothèque plein écran : colonne de navigation, barre d'outils, puis vignettes ou liste. Cotes en unités du design, depuis le coin de la fenêtre.
 Item {
     id: root
-    signal networkRequested
-    property string section: "home"      // home, videos, music, recent
     property string playingPath: ""
-    property bool gridMode: true
-    property bool detailMode: false
-    Component.onCompleted: { if (openMenu === "detail") { gridMode = false; detailMode = true }
-        if (openMenu === "albums") musicModel.group = "album"; if (openMenu === "artists") musicModel.group = "artist" }
-    property string sortKey: "name"
-    readonly property var sortNames: ({ name: "Name", modified: "Date modified", played: "Last played", size: "Size", unwatched: "Unwatched first" })
-    onSortKeyChanged: { browseModel.sortKey = sortKey; musicModel.sortKey = sortKey }
-    signal openMedia(string path, var paths)
-    signal addRequested
+    property real footRoom: 0             // place prise en bas par le mini-lecteur : la fin de la liste défile au-dessus
+    property bool canLeave: false         // un média est ouvert : « retour » y ramène quand l'historique est vide
+    property alias browser: nav
+    readonly property alias menu: pop
+    readonly property bool grid: Settings.data.libView !== "list"
+    readonly property bool typing: field.editing
+    signal act(string what, var a, var b) // voir LibMenu
+    signal leave
 
-    EntryModel { id: browseModel; mode: "browse"; Component.onCompleted: refresh() }
-    EntryModel { id: musicModel; mode: "music"; Component.onCompleted: refresh() }
-    EntryModel { id: recentModel; mode: "recent"; Component.onCompleted: refresh() }
-    EntryModel { id: playlistModel; mode: "playlists"; Component.onCompleted: refresh() }
-    EntryModel { id: continueModel; mode: "continue"; Component.onCompleted: refresh() }
-    EntryModel { id: listenModel; mode: "listen"; Component.onCompleted: refresh() }
+    Browser { id: nav; full: true; live: root.visible; sortKey: Settings.data.libSort }
+    function open(place) { nav.go(place) }
+    function back() { if (!nav.back() && canLeave) leave() }
+    function clearSearch() { field.text = ""; field.leave() }
 
-    function browseTo(p) { section = "videos"; browseModel.open(p) }
-
-    readonly property var active: section === "videos" ? browseModel : (section === "playlists" ? playlistModel : (section === "music" ? musicModel : recentModel))
-    readonly property var nav: section === "playlists" ? playlistModel : (section === "music" ? musicModel : browseModel)
-    readonly property bool navSection: section === "videos" || section === "playlists" || section === "music"
-    readonly property bool isHome: section === "home"
-    readonly property string title: ({ home: "Home", videos: "Videos", music: "Music", recent: "Recent", playlists: "Playlists" })[section]
-
-    onSectionChanged: { search.text = ""; browseModel.filter = ""; musicModel.filter = ""; recentModel.filter = ""; playlistModel.filter = "" }
+    readonly property real unit: width / Theme.s
+    readonly property real room: unit - 257                                            // de 237 à 20 du bord droit
 
     Rectangle { anchors.fill: parent; color: Theme.libBg }
+    MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onPressed: field.leave(); onWheel: (w) => w.accepted = true
+                onClicked: (m) => { if (m.button === Qt.BackButton) root.back(); else if (m.button === Qt.ForwardButton) nav.forward() } }
 
-    SideBar {
-        id: side
-        x: 5 * Theme.s
-        y: 4 * Theme.s
-        height: parent.height - 9 * Theme.s
-        current: root.section
-        onNavigate: (s) => root.section = s
-        onAddClicked: root.addRequested()
-        onNetworkClicked: root.networkRequested()
+    // --- navigation ---
+    Rectangle {
+        x: 8 * Theme.s; y: 48 * Theme.s - root.y; width: 201 * Theme.s; height: root.height + root.y - 56 * Theme.s
+        radius: Theme.radius; color: Theme.sideBg
+        readonly property bool roams: true
+        component Entry: Item {
+            id: entry
+            property int row: 0
+            property string place: ""
+            property string text: ""
+            property string icon: ""
+            property real nudge: 0
+            property bool marks: true            // icônes « _active » et « _selected »
+            readonly property bool here: place !== "" && nav.section === place
+            readonly property bool active: here && nav.place === place
+            signal clicked
+            y: (5 + 46 * row) * Theme.s; width: parent.width; height: 46 * Theme.s
+            SvgIcon {
+                x: 19 * Theme.s; y: 11 * Theme.s
+                name: entry.icon + (entry.active && entry.marks ? "_active" : entry.here && entry.marks ? "_selected" : "")
+                color: entry.active ? Theme.accent : ea.containsMouse ? Theme.icoHover : Theme.ico
+            }
+            PText {
+                x: (54 + entry.nudge) * Theme.s; y: Math.round(23 * Theme.s - height / 2)
+                text: entry.text
+                color: entry.active ? Theme.title : ea.containsMouse ? Theme.icoHover : Theme.text
+            }
+            Tap { id: ea; anchors.fill: parent; label: entry.text; on: entry.active; onTapped: { field.leave(); if (entry.place !== "") nav.go(entry.place); entry.clicked() } }
+        }
+        Entry { row: 0; place: "home"; text: qsTr("Home"); icon: "home" }
+        Entry { row: 1; place: "videos"; text: qsTr("Videos"); icon: "videos"; nudge: 2 }
+        Entry { row: 2; place: "music"; text: qsTr("Music"); icon: "songs" }
+        Entry { row: 3; place: "network"; text: qsTr("Network"); icon: "streaming" }
+        Entry { row: 4; place: "playlists"; text: qsTr("Playlists"); icon: here ? "playlist_active" : "playlist"; marks: false }
+        Entry { row: 5; place: "recent"; text: qsTr("Recent"); icon: "recent"; marks: false }
+        Entry { row: 6; text: qsTr("Add item"); icon: "add"; onClicked: root.act("addFolder", null, null) }
     }
 
+    // --- barre d'outils ---
     Item {
-        id: content
-        x: side.x + side.width + 16 * Theme.s
-        y: 0
-        width: parent.width - x - 12 * Theme.s
-        height: parent.height
-
-        // --- en-tête ---
-        Item {
-            id: header
-            width: parent.width
-            height: 42 * Theme.s
-
-            Row {
-                id: nav
-                spacing: 12 * Theme.s
-                anchors.verticalCenter: parent.verticalCenter
-                visible: root.navSection
-                IconButton {
-                    vw: 16; vh: 16; strokeWidth: 1.2
-                    strokePath: Glyphs.back
-                    opacity: root.nav.canBack ? 1 : 0.35
-                    onClicked: root.nav.back()
-                }
-                IconButton {
-                    vw: 16; vh: 16; strokeWidth: 1.2
-                    strokePath: Glyphs.forward
-                    opacity: root.nav.canForward ? 1 : 0.35
-                    onClicked: root.nav.forward()
-                }
-            }
-            Row {
-                x: nav.visible ? nav.width + 12 * Theme.s : 0
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 6 * Theme.s
-                Repeater {
-                    model: root.navSection ? root.nav.crumbs : [{ name: root.title, path: "" }]
-                    delegate: Row {
-                        spacing: 6 * Theme.s
-                        Text {
-                            text: modelData.name
-                            anchors.verticalCenter: parent.verticalCenter
-                            font.pixelSize: Theme.textPx(9)
-                            font.bold: index === (root.navSection ? root.nav.crumbs.length : 1) - 1
-                            color: index === (root.navSection ? root.nav.crumbs.length : 1) - 1 ? Theme.libBright : Theme.libText
-                            MouseArea {
-                                anchors.fill: parent
-                                enabled: root.navSection
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.nav.open(modelData.path)
-                            }
-                        }
-                        Text {
-                            visible: root.navSection && index < root.nav.crumbs.length - 1
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "▸"
-                            font.pixelSize: Theme.textPx(5)
-                            color: Theme.libText
-                        }
-                    }
-                }
-            }
-
-            // côté droit : nombre, affichage, recherche
-            Row {
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 14 * Theme.s
-                visible: !root.isHome
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: root.active.count + " items"
-                    font.pixelSize: Theme.textPx(7.6)
-                    color: Theme.libText
-                }
-                IconButton {
-                    visible: root.section === "playlists" && root.nav.path === ""
-                    anchors.verticalCenter: parent.verticalCenter
-                    vw: 16; vh: 16; strokeWidth: 1.2
-                    strokePath: Glyphs.add
-                    onClicked: newPlaylist.open()
-                }
+        id: tools
+        y: -root.y; width: parent.width; height: 112 * Theme.s
+        readonly property real end: root.unit - (nav.canAdd ? 100 : 64)                // bord droit de la recherche
+        readonly property real fieldW: Math.max(90, Math.min(325, end - 640))
+        BarButton { cx: 249; cy: 77; name: "arrow_left"; label: qsTr("Back"); enabled: nav.canBack || root.canLeave; tint: enabled ? Theme.ico : Theme.icoOff; onClicked: root.back() }
+        BarButton { cx: 285; cy: 77; name: "arrow_right"; label: qsTr("Forward"); enabled: nav.canForward; tint: enabled ? Theme.ico : Theme.icoOff; onClicked: nav.forward() }
+        Row {
+            id: trail
+            readonly property var all: nav.crumbs
+            readonly property real room: Math.max(60 * Theme.s, (count.visible ? count.x : sortButton.x) - x - 20 * Theme.s)
+            readonly property real whole: all.reduce((n, c) => n + fm.advanceWidth(c.name) + 22 * Theme.s, 0)
+            readonly property var shown: whole > room && all.length > 2 ? [{ name: "...", place: all[all.length - 3].place }].concat(all.slice(-2)) : all
+            readonly property bool tight: whole > room
+            x: 307 * Theme.s; y: Math.round(76 * Theme.s - height / 2)
+            FontMetrics { id: fm; font.family: "Inter"; font.pixelSize: Theme.fontTitle; font.weight: Font.DemiBold }
+            Repeater {
+                model: trail.shown
                 Row {
-                    visible: root.section === "music"
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 2 * Theme.s
-                    Repeater {
-                        model: [["", "Songs"], ["album", "Albums"], ["artist", "Artists"], ["genre", "Genres"]]
-                        Rectangle {
-                            width: tt.implicitWidth + 16 * Theme.s; height: 20 * Theme.s; radius: 4 * Theme.s
-                            color: musicModel.group === modelData[0] ? Theme.popupHover : "transparent"
-                            Text { id: tt; anchors.centerIn: parent; text: modelData[1]; font.pixelSize: Theme.textPx(7.6)
-                                   color: musicModel.group === modelData[0] ? Theme.accent : Theme.libText }
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: musicModel.group = modelData[0] }
-                        }
+                    id: crumb
+                    required property var modelData
+                    required property int index
+                    readonly property bool last: index === trail.shown.length - 1
+                    PText {
+                        text: crumb.modelData.name
+                        font.pixelSize: Theme.fontTitle
+                        font.weight: crumb.last && trail.shown.length > 1 ? Font.DemiBold : Font.Normal
+                        width: trail.tight && text !== "..." ? Math.min(implicitWidth, (trail.room - 60 * Theme.s) / Math.min(2, trail.shown.length)) : implicitWidth
+                        elide: Text.ElideRight
+                        color: ca.containsMouse && !crumb.last ? Theme.icoHover : crumb.last && trail.shown.length > 1 ? Theme.heading : Theme.text
+                        Tap { id: ca; anchors.fill: parent; enabled: !crumb.last; label: crumb.modelData.name; onTapped: nav.go(crumb.modelData.place) }
                     }
-                }
-                Rectangle {
-                    visible: root.section === "videos" || root.section === "music"
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: sortText.implicitWidth + 16 * Theme.s; height: 20 * Theme.s; radius: 4 * Theme.s
-                    color: sortMa.containsMouse ? Theme.popupHover : Theme.field
-                    Text { id: sortText; anchors.centerIn: parent; text: "Sort: " + root.sortNames[root.sortKey]; color: Theme.libBright; font.pixelSize: Theme.textPx(7.4) }
-                    MouseArea {
-                        id: sortMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                        onClicked: { var k = ["name", "modified", "played", "size", "unwatched"]; root.sortKey = k[(k.indexOf(root.sortKey) + 1) % k.length] }
-                    }
-                }
-                IconButton {
-                    anchors.verticalCenter: parent.verticalCenter
-                    vw: 16; vh: 16; strokeWidth: 1.2
-                    strokePath: root.detailMode ? Glyphs.grid : (root.gridMode ? Glyphs.list : Glyphs.queue)
-                    onClicked: {
-                        if (root.gridMode) { root.gridMode = false; root.detailMode = false }
-                        else if (!root.detailMode) root.detailMode = true
-                        else { root.detailMode = false; root.gridMode = true }
-                    }
-                }
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 190 * Theme.s; height: 20 * Theme.s
-                    radius: 4 * Theme.s
-                    color: Theme.field
-                    Icon {
-                        x: 7 * Theme.s
-                        anchors.verticalCenter: parent.verticalCenter
-                        vw: 16; vh: 16; scale: 0.72
-                        strokeWidth: 1.2
-                        strokePath: Glyphs.search
-                        color: Theme.libText
-                    }
-                    TextInput {
-                        id: search
-                        x: 24 * Theme.s
-                        width: parent.width - 30 * Theme.s
-                        anchors.verticalCenter: parent.verticalCenter
-                        clip: true
-                        color: Theme.libBright
-                        font.pixelSize: Theme.textPx(7.6)
-                        onTextChanged: root.active.filter = text
-                        Text {
-                            visible: !search.text && !search.activeFocus
-                            text: "Search"
-                            color: Theme.textDim
-                            font: search.font
-                        }
+                    Item {
+                        visible: !crumb.last
+                        width: 20 * Theme.s; height: parent.height
+                        Triangle { x: 8 * Theme.s; y: Math.round(parent.height / 2 - height / 2); width: 6 * Theme.s; height: 7 * Theme.s; color: Theme.textFaint }
                     }
                 }
             }
-            Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.divider; opacity: 0.6 }
         }
-
-        // --- texte quand il n'y a rien à montrer ---
-        Text {
-            anchors.centerIn: body
-            visible: (root.isHome ? (continueModel.count + listenModel.count === 0) : root.active.count === 0)
-            horizontalAlignment: Text.AlignHCenter
-            color: Theme.libText
-            font.pixelSize: Theme.textPx(8.5)
-            text: Library.isScanning ? "Analyse des dossiers…"
-                : (!Library.hasFolders ? "Aucun dossier pour l'instant.\nClique sur « Add item » pour ajouter ton dossier de vidéos."
-                : (root.isHome ? "Rien à reprendre pour l'instant.\nOuvre « Videos » pour parcourir ta bibliothèque."
-                : (search.text !== "" ? "Aucun résultat." : "Ce dossier est vide.")))
+        PText { id: count; visible: root.unit > 1000; x: sortButton.x - 21 * Theme.s - width; y: Math.round(77 * Theme.s - height / 2); color: Theme.textDim; text: pop.countText(nav.count) }
+        BarButton {
+            id: sortButton
+            cx: viewButton.cx - 44; cy: 77; name: "sort"; tint: Theme.textDim; label: qsTr("Sort"); onClicked: pop.sortMenu(cx - 230, 100)
+            Rectangle { visible: nav.customSort; x: 22 * Theme.s; y: -Theme.s; width: 4 * Theme.s; height: width; radius: width / 2; color: Theme.accent }
         }
+        BarButton { id: viewButton; cx: tools.end - tools.fieldW - 32; cy: 77; name: root.grid ? "grid" : "list"; tint: Theme.textDim; label: qsTr("View"); onClicked: pop.viewMenu(cx - 250, 100, root.grid) }
+        PTextField {
+            id: field
+            x: (tools.end - tools.fieldW) * Theme.s; y: 60 * Theme.s; width: tools.fieldW * Theme.s; height: 34 * Theme.s
+            bordered: false; fill: Theme.field; icon: "search"; placeholder: qsTr("Search"); holdEscape: true; inset: 42 * Theme.s
+            onTextChanged: nav.filter = text.trim()
+            onEscaped: root.clearSearch()
+            onAccepted: leave()
+        }
+        BarButton { visible: nav.canAdd; cx: root.unit - 68; cy: 77; name: "add"; tint: Theme.textDim; label: qsTr("Add"); onClicked: pop.activate("add", "") }
+        BarButton { cx: root.unit - 32; cy: 77; name: "more"; tint: Theme.textDim; label: qsTr("Folder menu"); onClicked: pop.placeMenu(nav.place, nav.title, root.unit - 280, 100) }
+        Rectangle { x: 237 * Theme.s; y: 110 * Theme.s; width: root.room * Theme.s; height: Theme.border; color: Theme.panelRule }
+    }
 
-        Item {
-            id: body
-            y: header.height + 10 * Theme.s
-            width: parent.width
-            height: parent.height - y - 8 * Theme.s
+    // --- contenu : une ligne de la liste = un titre, ou une rangée de vignettes ---
+    readonly property int wideCols: Math.max(1, Math.floor((room + 20) / 336))
+    readonly property int squareCols: Math.max(1, Math.floor((room + 20) / 220))
+    readonly property int rowCols: Math.max(1, Math.floor((room + 20) / 416))
+    readonly property string plan: [grid, wideCols, squareCols, rowCols].join()
+    onPlanChanged: build(true)
+    property var lines: []
+    // keep : même contenu, autre mise en page ; on garde le premier élément visible
+    function build(keep) {
+        var kinds = nav.kinds(), home = nav.place === "home", out = [], i = 0, at = -1
+        if (keep && list.contentY > 60 * Theme.s) { var top = list.indexAt(0, list.contentY + 40 * Theme.s); if (top >= 0 && lines[top]) at = lines[top].at }
+        function rows(from, to, shape, cols, most, sub) {
+            for (var k = from, n = 0; k < to && n < most; k += cols, n++) out.push({ at: k, n: Math.min(cols, to - k), shape: shape, sub: sub })
+        }
+        while (i < kinds.length) {
+            if (kinds[i] === "head") { out.push({ at: i, n: 0, shape: "head", sub: false }); i++; continue }
+            var j = i, f = -1, video = false, audio = false
+            for (; j < kinds.length && kinds[j] !== "head"; j++) {
+                if (kinds[j] === "video") video = true; else if (kinds[j] === "audio") audio = true; else continue
+                if (f < 0) f = j
+            }
+            if (!grid) rows(i, j, "row", rowCols, home ? 2 : 1e9, false)
+            else {
+                if (f < 0) f = j
+                rows(i, f, "square", squareCols, home ? 1 : 1e9, false)                 // dossiers d'abord
+                rows(f, j, video ? "wide" : "square", video ? wideCols : squareCols, home ? 1 : 1e9, audio)
+            }
+            i = j
+        }
+        lines = out
+        if (at > 0) for (var l = 0; l < out.length; l++) if (out[l].at + Math.max(1, out[l].n) > at) { list.positionViewAtIndex(l, ListView.Beginning); break }
+    }
+    Connections {
+        target: nav
+        function onModelReset() { root.build(false) }
+        function onPlaceChanged() { field.text = ""; list.positionViewAtBeginning() }
+    }
 
-            // --- grille / liste ---
-            GridView {
-                id: grid
-                anchors.fill: parent
-                visible: !root.isHome && !root.detailMode
-                clip: true
-                model: root.active
-                readonly property real gap: 12 * Theme.s
-                cellWidth: root.gridMode ? 185 * Theme.s + gap : 243 * Theme.s
-                cellHeight: root.gridMode ? 128 * Theme.s + 14 * Theme.s : 24.5 * Theme.s
-                delegate: Item {
-                    width: grid.cellWidth
-                    height: grid.cellHeight
-                    MediaTile {
-                        width: root.gridMode ? 185 * Theme.s : grid.cellWidth - 10 * Theme.s
-                        grid: root.gridMode
-                        name: model.name
-                        kind: model.kind
-                        thumb: model.thumb
-                        pinned: model.pinned
-                        progress: model.progress
-                        current: model.path === root.playingPath
-                        onActivated: (model.kind === "folder" || model.kind === "playlist" || model.kind === "group") ? root.nav.open(model.path) : root.openMedia(model.path, root.active.mediaPaths())
-                        onContextRequested: (x, y) => root.showContext(model, mapToItem(root, x, y))
+    PText {
+        visible: root.lines.length === 0
+        x: 237 * Theme.s; y: 141 * Theme.s - root.y - height / 2; width: root.room * Theme.s; wrapMode: Text.WordWrap; color: Theme.textDim
+        text: nav.filter !== "" ? qsTr("No results") : Library.isScanning ? qsTr("Reading your folders") : !Library.hasFolders && ["network", "playlists"].indexOf(nav.section) < 0 ? qsTr("Add a folder to see your videos and music here")
+            : nav.place === "home" ? qsTr("What you play will show up here") : nav.section === "recent" ? qsTr("Nothing played yet") : qsTr("Empty")
+    }
+    ListView {
+        id: list
+        readonly property bool roams: true
+        x: 230 * Theme.s; y: 112 * Theme.s - root.y                                    // 7 de marge à gauche pour le fond de la ligne survolée
+        width: parent.width - x; height: parent.height - y
+        clip: true; boundsBehavior: Flickable.StopAtBounds
+        acceptedButtons: Qt.NoButton
+        cacheBuffer: 300 * Theme.s
+        model: root.lines
+        header: Item { height: (nav.place === "home" ? 0 : root.grid ? 19 : 24) * Theme.s; width: 1 }
+        footer: Item { height: root.footRoom + 20 * Theme.s; width: 1 }
+        delegate: Item {
+            id: line
+            required property var modelData
+            required property int index
+            readonly property bool head: modelData.shape === "head"
+            readonly property real gap: index === 0 ? 48 : 49                          // du bas de la rangée d'avant au milieu du titre
+            width: list.width
+            height: (head ? gap + 32 : modelData.shape === "row" ? 42 : (modelData.shape === "wide" ? 256.75 : 279) + (modelData.sub ? 29 : 0)) * Theme.s
+            Loader {
+                active: line.head
+                sourceComponent: Item {
+                    readonly property var item: (nav.stamp, nav.at(line.modelData.at))
+                    PText {
+                        id: name
+                        x: 7 * Theme.s; y: Math.round((line.gap - 0.5) * Theme.s - height / 2)
+                        text: parent.item.name || ""
+                        font.pixelSize: Theme.fontSection
+                        color: ha.containsMouse ? Theme.icoHover : Theme.heading
                     }
+                    SvgIcon { name: "chevron_right"; x: Math.round(name.x + name.width + 17 * Theme.s - width / 2); y: Math.round(line.gap * Theme.s - height / 2); color: ha.containsMouse ? Theme.icoHover : Theme.ico }
+                    Tap { id: ha; label: name.text; y: (line.gap - 18) * Theme.s; width: name.x + name.width + 32 * Theme.s; height: 36 * Theme.s; onTapped: nav.go(parent.item.path) }
                 }
             }
-
-            // --- vue détail : nom, taille, date ---
-            ListView {
-                id: detail
-                anchors.fill: parent
-                visible: !root.isHome && root.detailMode
-                clip: true
-                model: root.active
-                header: Item {
-                    width: detail.width; height: 24 * Theme.s
-                    Text { x: 34 * Theme.s; anchors.verticalCenter: parent.verticalCenter; text: "Name"; color: Theme.textDim; font.pixelSize: Theme.textPx(7.4) }
-                    Text { x: parent.width - 230 * Theme.s; anchors.verticalCenter: parent.verticalCenter; text: "Size"; color: Theme.textDim; font.pixelSize: Theme.textPx(7.4) }
-                    Text { x: parent.width - 110 * Theme.s; anchors.verticalCenter: parent.verticalCenter; text: "Modified"; color: Theme.textDim; font.pixelSize: Theme.textPx(7.4) }
-                }
-                delegate: Item {
-                    id: drow
-                    width: detail.width; height: 26 * Theme.s
-                    Rectangle { anchors.fill: parent; radius: 3 * Theme.s; color: dma.containsMouse ? Theme.popupHover : "transparent" }
-                    Icon {
-                        x: 6 * Theme.s; anchors.verticalCenter: parent.verticalCenter
-                        vw: 16; vh: 16; scale: 0.9; strokeWidth: 1.1; color: Theme.libText
-                        strokePath: (model.kind === "folder" || model.kind === "playlist" || model.kind === "group") ? Glyphs.folderBig : (model.kind === "audio" ? Glyphs.music : Glyphs.videos)
-                    }
-                    Text { x: 34 * Theme.s; width: parent.width - 290 * Theme.s; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
-                           text: (model.pinned ? "★ " : "") + model.name; color: model.path === root.playingPath ? Theme.accent : Theme.libBright; font.pixelSize: Theme.textPx(7.8) }
-                    Text { x: parent.width - 230 * Theme.s; anchors.verticalCenter: parent.verticalCenter; text: model.size; color: Theme.libText; font.pixelSize: Theme.textPx(7.6) }
-                    Text { x: parent.width - 110 * Theme.s; anchors.verticalCenter: parent.verticalCenter; text: model.date; color: Theme.libText; font.pixelSize: Theme.textPx(7.6) }
-                    MouseArea {
-                        id: dma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                        acceptedButtons: Qt.LeftButton | Qt.RightButton
-                        onClicked: (m) => {
-                            if (m.button === Qt.RightButton) root.showContext(model, mapToItem(root, m.x, m.y))
-                            else if (model.kind === "folder" || model.kind === "playlist" || model.kind === "group") root.nav.open(model.path)
-                            else root.openMedia(model.path, root.active.mediaPaths())
-                        }
-                    }
-                }
-            }
-
-            // --- accueil : reprendre / réécouter ---
-            Flickable {
-                anchors.fill: parent
-                visible: root.isHome
-                contentHeight: homeCol.height
-                clip: true
-                Column {
-                    id: homeCol
-                    spacing: 18 * Theme.s
-                    width: parent.width
-
-                    Column {
-                        visible: continueModel.count > 0
-                        spacing: 9 * Theme.s
-                        Text { text: "Continue Watching"; font.pixelSize: Theme.textPx(10); color: Theme.libBright }
-                        ListView {
-                            width: content.width; height: 128 * Theme.s
-                            orientation: ListView.Horizontal
-                            spacing: 12 * Theme.s
-                            clip: true
-                            model: continueModel
-                            delegate: MediaTile {
-                                name: model.name; kind: model.kind; thumb: model.thumb; progress: model.progress
-                                onActivated: root.openMedia(model.path, [model.path])
-                            }
-                        }
-                    }
-                    Column {
-                        visible: listenModel.count > 0
-                        spacing: 9 * Theme.s
-                        Text { text: "Listen Again"; font.pixelSize: Theme.textPx(10); color: Theme.libBright }
-                        ListView {
-                            width: content.width; height: 142 * Theme.s
-                            orientation: ListView.Horizontal
-                            spacing: 12 * Theme.s
-                            clip: true
-                            model: listenModel
-                            delegate: MediaTile {
-                                square: true
-                                name: model.name; kind: model.kind; thumb: model.thumb; progress: model.progress
-                                onActivated: root.openMedia(model.path, [model.path])
-                            }
-                        }
-                    }
+            Repeater {
+                model: line.modelData.n
+                LibTile {
+                    required property int index
+                    readonly property int at: line.modelData.at + index
+                    item: (nav.stamp, nav.at(at))
+                    shape: line.modelData.shape
+                    dimmed: nav.place !== "home"
+                    playing: file && item.path === root.playingPath
+                    picked: pop.visible && pop.about === item.path
+                    x: (7 + index * (shape === "row" ? 416 : shape === "wide" ? 336 : 220)) * Theme.s
+                    width: (shape === "row" ? 416 : shape === "wide" ? 336 : 220) * Theme.s; height: line.height
+                    onActivated: { field.leave(); pop.activate(item.kind, item.path) }
+                    onMenuAsked: (x, y) => pop.rowMenu(item.kind, item.path, item.name, x, y)
                 }
             }
         }
     }
 
-    // --- menu clic droit : lire, ajouter à une playlist, supprimer une playlist ---
-    property var ctxEntry: null
-    function showContext(entry, pt) {
-        var e = { kind: entry.kind, path: entry.path, name: entry.name }
-        ctxEntry = e
-        var items = []
-        if (e.kind === "playlist") {
-            items.push({ id: "del", name: "Supprimer la playlist", current: false })
-        } else if (e.kind === "group") {
-            return
-        } else if (e.kind !== "folder") {
-            items.push({ id: "play", name: "Lire", current: false })
-            var pls = Library.playlists()
-            for (var i = 0; i < pls.length; i++)
-                items.push({ id: "pl:" + pls[i].id, name: "Ajouter à « " + pls[i].name + " »", current: false })
-            items.push({ id: "new", name: "Nouvelle playlist…", current: false })
-        } else {
-            ctxMenu.items = [{ id: "pin", name: Library.isPinned(e.path) ? "Unpin folder" : "Pin folder", current: false }, { id: "subs", name: "Add subtitles…", current: false }]
-            ctxMenu.open()
-            ctxMenu.x = Math.min(pt.x, root.width - ctxMenu.width - 8)
-            ctxMenu.y = Math.min(pt.y, root.height - ctxMenu.implicitHeight - 8)
-            return
-        }
-        ctxMenu.items = items
-        ctxMenu.open()
-        ctxMenu.x = Math.min(pt.x, root.width - ctxMenu.width - 8)
-        ctxMenu.y = Math.min(pt.y, root.height - ctxMenu.implicitHeight - 8)
+    LibMenu {
+        id: pop
+        nav: nav
+        onAct: (what, a, b) => root.act(what, a, b)
+        onViewPicked: (grid) => Settings.set("libView", grid ? "grid" : "list")
     }
-    PopupMenu {
-        id: ctxMenu
-        heading: root.ctxEntry ? root.ctxEntry.name : ""
-        onPicked: (id) => {
-            var e = root.ctxEntry
-            if (id === "play") root.openMedia(e.path, [e.path])
-            else if (id === "del") Library.deletePlaylist(parseInt(e.path.substring(3)))
-            else if (id === "pin") Library.togglePin(e.path)
-            else if (id === "subs") addSubs.openFor(e.path)
-            else if (id === "new") newPlaylist.openWith(e.path)
-            else if (id.indexOf("pl:") === 0) Library.addToPlaylist(parseInt(id.substring(3)), e.path)
-        }
-    }
-    Timer { running: openMenu === "newpl"; interval: 1500; onTriggered: newPlaylist.open() }
-    Timer { running: openMenu === "subs"; interval: 1500; onTriggered: addSubs.openFor(Library.folders()[0] + "/Shows/The Wand/S01") }
-    AddSubtitlesDialog { id: addSubs }
-    NewPlaylistDialog { id: newPlaylist; function openWith(p) { open(); files = [p] } }
 }

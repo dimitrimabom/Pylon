@@ -1,73 +1,25 @@
 import QtQuick
-import QtQuick.Controls.Basic
 import Pylon
 
-// « Ouvrir… » : fichier, flux réseau (URL), liste M3U, presse-papiers.
-Popup {
+// « Open Network Stream » : une ou plusieurs adresses, enregistrées dans une playlist puis lues.
+PDialog {
     id: root
-    signal openFile
-    signal openUrl(string url)
-    signal openList
+    signal streams(string text, string name)
 
-    modal: true
-    popupType: Popup.Item
-    z: 200
-    width: 417 * Theme.s
-    height: 190 * Theme.s
-    padding: 0
-    closePolicy: Popup.CloseOnEscape
-    x: parent ? (parent.width - width) / 2 : 0
-    y: parent ? (parent.height - height) / 2 : 0
-    onAboutToShow: urlField.text = ""
-    onOpened: urlField.forceActiveFocus()
-    function go() { var u = urlField.text.trim(); if (u !== "") { close(); openUrl(u) } }
+    title: qsTr("Open Network Stream")
+    height: 631 * Theme.s
+    canSave: url.text.trim() !== ""
+    onAboutToShow: { url.text = ""; name.text = "" }
+    onOpened: url.focusInput()
+    onSaved: root.streams(url.text, name.text)
 
-    Overlay.modal: Rectangle { color: "#99000000" }
-    background: Rectangle { color: "#262626"; radius: 6 * Theme.s; border.color: "#333333" }
-
-    component Btn: Rectangle {
-        property string label
-        property bool primary: false
-        signal clicked
-        implicitWidth: bt.implicitWidth + 20 * Theme.s; height: 22 * Theme.s; radius: 3 * Theme.s
-        color: primary ? Theme.accent : (bm.containsMouse ? "#3a3a3a" : "#333333")
-        Text { id: bt; anchors.centerIn: parent; text: parent.label; color: parent.primary ? "#0b1620" : "#d0d0d0"; font.pixelSize: Theme.textPx(7.8) }
-        MouseArea { id: bm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.clicked() }
-    }
-
-    Rectangle {
-        width: parent.width; height: 29 * Theme.s; color: "#0e0e0e"; radius: 6 * Theme.s
-        Rectangle { y: parent.height - 6 * Theme.s; width: parent.width; height: 6 * Theme.s; color: parent.color }
-        Text { x: 11 * Theme.s; anchors.verticalCenter: parent.verticalCenter; text: "Open"; color: "#bdbdbd"; font.pixelSize: Theme.textPx(7.8) }
-        IconButton {
-            anchors.right: parent.right; anchors.rightMargin: 11 * Theme.s; anchors.verticalCenter: parent.verticalCenter
-            vw: 8; vh: 8; strokePath: Glyphs.close; onClicked: root.close()
-        }
-    }
-
-    Text { x: 12 * Theme.s; y: 40 * Theme.s; text: "Network stream"; color: "#cfcfcf"; font.pixelSize: Theme.textPx(9) }
-    Text { x: 12 * Theme.s; y: 58 * Theme.s; text: "Paste a link (http, https, rtsp, mms…) to a video, audio or live stream."; color: "#6c6c6c"; font.pixelSize: Theme.textPx(7.4) }
-    Rectangle {
-        x: 12 * Theme.s; y: 76 * Theme.s; width: parent.width - 24 * Theme.s; height: 22 * Theme.s
-        radius: 3 * Theme.s; color: "#0e0e0e"; border.color: urlField.activeFocus ? Theme.accent : "#1a1a1a"
-        TextInput {
-            id: urlField
-            x: 8 * Theme.s; width: parent.width - 16 * Theme.s; anchors.verticalCenter: parent.verticalCenter
-            color: "#d8d8d8"; font.pixelSize: Theme.textPx(7.8); clip: true; selectByMouse: true
-            onAccepted: root.go()
-            Text { visible: !urlField.text; text: "https://example.com/video.mp4"; color: "#555555"; font: urlField.font }
-        }
-    }
-    Row {
-        x: 12 * Theme.s; y: 108 * Theme.s; spacing: 6 * Theme.s
-        Btn { label: "Paste"; onClicked: { urlField.text = ""; urlField.paste(); urlField.forceActiveFocus() } }
-        Btn { label: "Open file…"; onClicked: { root.close(); root.openFile() } }
-        Btn { label: "Open playlist (.m3u)…"; onClicked: { root.close(); root.openList() } }
-    }
-    Row {
-        anchors.right: parent.right; anchors.rightMargin: 12 * Theme.s
-        y: parent.height - 34 * Theme.s; spacing: 6 * Theme.s
-        Btn { label: "Cancel"; onClicked: root.close() }
-        Btn { label: "Play"; primary: true; onClicked: root.go() }
-    }
+    component Line: PText { x: 20 * Theme.s; property real cy: 0; y: Math.round(cy * Theme.s - height / 2) }
+    Line { cy: 86.5; text: qsTr("Network URL"); font.pixelSize: Theme.fontTitle; color: Theme.title }
+    Line { cy: 117; text: qsTr("You can enter multiple links to load."); color: Theme.textDim }
+    PTextField { id: url; x: 20 * Theme.s; y: 150 * Theme.s; width: 1008 * Theme.s; height: 194 * Theme.s; multiline: true; placeholder: qsTr("e.g., https://www.example.com/stream.avi") }
+    Rectangle { x: 20 * Theme.s; y: 363 * Theme.s; width: 1008 * Theme.s; height: 2 * Theme.s; color: Theme.dialogRule }
+    Line { id: head; cy: 398.5; text: qsTr("Playlist Name"); font.pixelSize: Theme.fontTitle; color: Theme.title }
+    PText { x: head.x + head.width + 5 * Theme.s; y: head.y; text: qsTr("(optional)"); font.pixelSize: Theme.fontTitle; color: Theme.textDim }
+    Line { cy: 429; text: qsTr("The playlist will be saved and displayed with this title."); color: Theme.textDim }
+    PTextField { id: name; x: 20 * Theme.s; y: 464 * Theme.s; width: 1008 * Theme.s; height: 37 * Theme.s; placeholder: qsTr("e.g., Favorite TV Channels"); onAccepted: if (root.canSave) { root.saved(); root.close() } }
 }

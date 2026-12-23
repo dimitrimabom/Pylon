@@ -16,3 +16,10 @@ packaging/dist/
 packaging/build/
 packaging/Output/
 packaging/build.log
+
+# design du Figma : ne pas publier
+/design/
+Pylon-design-Claude-Code.zip
+
+# ffmpeg livré dans l'installateur (110 Mo) : voir packaging/LICENSES.txt
+packaging/ffmpeg/

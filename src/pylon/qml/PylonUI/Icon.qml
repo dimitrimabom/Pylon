@@ -12,13 +12,13 @@ Item {
     property color color: Theme.ico
     property real strokeWidth: 1
 
-    implicitWidth: vw * Theme.s
-    implicitHeight: vh * Theme.s
+    implicitWidth: vw * Theme.u
+    implicitHeight: vh * Theme.u
 
     Shape {
         width: root.vw
         height: root.vh
-        scale: Theme.s
+        scale: Theme.u
         transformOrigin: Item.TopLeft
         preferredRendererType: Shape.CurveRenderer
 
