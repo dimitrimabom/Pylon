@@ -1,6 +1,6 @@
-; Installateur Windows de Pylon (Inno Setup 6). Compiler : ISCC.exe packaging\pylon.iss
+﻿; Installateur Windows de Pylon (Inno Setup 6). Compiler : ISCC.exe packaging\pylon.iss
 #define AppName "Pylon"
-#define AppVersion "0.1.0"
+#define AppVersion "0.2.0"
 
 [Setup]
 AppId={{6E1C5B1A-7C3D-4F0B-9A55-2B0D3E7A9F41}
@@ -26,9 +26,19 @@ DisableProgramGroupPage=yes
 Name: "french"; MessagesFile: "compiler:Languages\French.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
+[CustomMessages]
+french.AssocVideos=Ouvrir les vidéos (mp4, mkv, avi, mov, webm) avec Pylon
+english.AssocVideos=Open videos (mp4, mkv, avi, mov, webm) with Pylon
+french.AssocGroup=Associations :
+english.AssocGroup=File associations:
+
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
-Name: "assoc"; Description: "Ouvrir les vidéos (mp4, mkv, avi, mov, webm) avec Pylon"; GroupDescription: "Associations :"; Flags: unchecked
+Name: "assoc"; Description: "{cm:AssocVideos}"; GroupDescription: "{cm:AssocGroup}"; Flags: unchecked
+
+; mise à jour : les fichiers de l'ancienne version ne restent pas (réglages et bibliothèque sont ailleurs, dans %APPDATA%\Pylon)
+[InstallDelete]
+Type: filesandordirs; Name: "{app}\_internal"
 
 [Files]
 Source: "dist\Pylon\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion

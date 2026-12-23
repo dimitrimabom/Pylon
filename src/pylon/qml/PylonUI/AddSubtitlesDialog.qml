@@ -1,74 +1,160 @@
 import QtQuick
-import QtQuick.Controls.Basic
 import QtQuick.Dialogs
 import Pylon
 
-// « Add Subtitles » du design : chaque vidéo du dossier est reliée à son fichier .srt.
-Popup {
+// « Add Subtitles » : vers un fichier (cases à cocher) ou vers un dossier ou une playlist (chaque vidéo reliée à son fichier), depuis le PC ou une adresse.
+PDialog {
     id: root
+    property string file: ""
     property string folder: ""
+    property int list: 0
+    property string target: "folder"
+    property string origin: "computer"
+    property string source: ""               // dossier fouillé ; vide : à côté de chaque vidéo
+    property var got: []                     // fichiers téléchargés ou choisis à la main
     property var pairs: []
+    property var picks: []
+    property string busy: ""
+    property string trouble: ""
+    signal added                             // enregistré
 
-    function openFor(path) { folder = path; pairs = Library.matchSubtitles(path, []); open() }
+    title: qsTr("Add Subtitles")
+    fill: Theme.panelBg
+    height: Math.min(800 * Theme.s, parent ? parent.height : 10000)
+    headHeight: 96 * Theme.s
+    canSave: target === "file" ? touched || picks.some(p => p.on) : pairs.some(p => p.srt !== "")
+    property bool touched: false
 
-    modal: true
-    popupType: Popup.Item
-    z: 200
-    width: 520 * Theme.s
-    height: 380 * Theme.s
-    padding: 0
-    closePolicy: Popup.CloseOnEscape
-    x: parent ? (parent.width - width) / 2 : 0
-    y: parent ? (parent.height - height) / 2 : 0
-    Overlay.modal: Rectangle { color: "#99000000" }
-    background: Rectangle { color: "#1c1c1c"; radius: 6 * Theme.s; border.color: "#333333" }
-
-    Rectangle {
-        width: parent.width; height: 29 * Theme.s; color: "#0e0e0e"; radius: 6 * Theme.s
-        Rectangle { y: parent.height - 6 * Theme.s; width: parent.width; height: 6 * Theme.s; color: parent.color }
-        Text { x: 11 * Theme.s; anchors.verticalCenter: parent.verticalCenter; text: "Add Subtitles"; color: "#bdbdbd"; font.pixelSize: Theme.textPx(7.8) }
-        IconButton { anchors.right: parent.right; anchors.rightMargin: 11 * Theme.s; anchors.verticalCenter: parent.verticalCenter
-                     vw: 8; vh: 8; strokePath: Glyphs.close; onClicked: root.close() }
+    function forFile(path, inList) { file = path; folder = path.indexOf("://") > 0 ? "" : Library.folderOf(path); list = inList || 0; start("file") }
+    function forFolder(path) { file = ""; folder = path; list = 0; start("folder") }
+    function start(what) { target = what; origin = "computer"; source = folder; got = []; link.text = ""; trouble = ""; busy = ""; touched = false; reload(); open() }
+    function reload() {
+        if (target === "file") {
+            var l = origin === "computer" ? Library.subtitleChoices(file, source) : []
+            for (var p of got) if (!l.some(o => o.path === p)) l.push({ path: p, name: p.replace(/.*[\\/]/, ""), on: true })
+            picks = l; pairs = []
+        } else {
+            pairs = Library.pairSubtitles(target, target === "playlist" ? String(list) : folder, origin === "computer" ? source : "", origin === "computer" ? [] : got)
+            if (origin === "link" && !got.length) pairs = pairs.map(p => Object.assign({}, p, { srt: "", srtName: "" }))
+            picks = []
+        }
+        view.positionViewAtBeginning()
     }
-
-    // barre : choisir les .srt
-    Rectangle {
-        x: 8 * Theme.s; y: 36 * Theme.s; width: parent.width - 16 * Theme.s; height: 22 * Theme.s; radius: 3 * Theme.s; color: "#242424"
-        Text { x: 9 * Theme.s; anchors.verticalCenter: parent.verticalCenter; color: "#9a9a9a"; font.pixelSize: Theme.textPx(8)
-               text: "From Computer  —  click to choose .srt files" }
-        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pick.open() }
+    function toggle(i) { var l = picks.slice(); l[i] = Object.assign({}, l[i], { on: !l[i].on }); picks = l; touched = true }
+    function give(i, path) { var l = pairs.slice(); l[i] = Object.assign({}, l[i], { srt: path, srtName: path.replace(/.*[\\/]/, "") }); pairs = l }
+    onSaved: {
+        if (target === "file") {
+            var on = picks.filter(p => p.on).map(p => p.path)
+            Library.setSubtitles(file, picks.map(p => p.path), on)
+        } else Library.saveSubtitles(pairs)
+        added()
     }
-    FileDialog {
-        id: pick
-        title: "Choisir les fichiers de sous-titres"
-        fileMode: FileDialog.OpenFiles
-        nameFilters: ["Sous-titres (*.srt *.ass *.ssa *.sub *.vtt)", "Tous les fichiers (*)"]
-        onAccepted: { var l = []; for (var i = 0; i < selectedFiles.length; i++) l.push(selectedFiles[i].toString()); root.pairs = Library.matchSubtitles(root.folder, l) }
-    }
-
-    ListView {
-        x: 8 * Theme.s; y: 66 * Theme.s; width: parent.width - 16 * Theme.s; height: parent.height - 66 * Theme.s - 40 * Theme.s
-        clip: true; model: root.pairs
-        delegate: Item {
-            width: ListView.view.width; height: 20 * Theme.s
-            Text { x: 6 * Theme.s; width: parent.width * 0.42; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter
-                   text: modelData.name; color: "#9a9a9a"; font.pixelSize: Theme.textPx(7.8) }
-            Rectangle { x: parent.width * 0.45; width: parent.width * 0.1; height: 1; anchors.verticalCenter: parent.verticalCenter; color: "#3a3a3a" }
-            Text { x: parent.width * 0.58; width: parent.width * 0.4; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter
-                   text: modelData.srtName !== "" ? modelData.srtName : "—"; color: modelData.srtName !== "" ? "#c8c8c8" : "#555"; font.pixelSize: Theme.textPx(7.8) }
+    Connections {
+        target: Library
+        function onSubtitleFetched(url, path) {
+            if (url !== root.busy) return
+            root.busy = ""
+            if (path === "") { root.trouble = qsTr("No subtitle file at this address"); return }
+            root.got = root.got.concat([path]); link.text = ""; root.touched = true; root.reload()
+            if (root.target !== "file" && !root.pairs.some(p => p.srt === path)) root.trouble = qsTr("%1 matches no video here").arg(path.replace(/.*[\\/]/, ""))
         }
     }
 
-    Rectangle {
-        x: 10 * Theme.s; y: parent.height - 30 * Theme.s; width: 58 * Theme.s; height: 19 * Theme.s; radius: 3 * Theme.s
-        color: cm.containsMouse ? "#2e2e2e" : "#242424"
-        Text { anchors.centerIn: parent; text: "Cancel"; color: "#bdbdbd"; font.pixelSize: Theme.textPx(7.8) }
-        MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.close() }
+    PDropdown {
+        x: 9 * Theme.s; y: 53 * Theme.s; width: 200 * Theme.s; height: 34 * Theme.s; flat: true
+        options: [root.file !== "" ? ["file", qsTr("To This File")] : null, root.folder !== "" ? ["folder", qsTr("To This Folder")] : null, root.list > 0 ? ["playlist", qsTr("To This Playlist")] : null].filter(o => o)
+        value: root.target
+        onPicked: (v) => { root.target = v; root.reload() }
+    }
+    PDropdown {
+        x: 219 * Theme.s; y: 53 * Theme.s; width: 200 * Theme.s; height: 34 * Theme.s; flat: true
+        options: [["computer", qsTr("From Computer")], ["link", qsTr("From Link ...")]]
+        value: root.origin
+        onPicked: (v) => { root.origin = v; root.trouble = ""; root.reload(); if (v === "link") link.focusInput() }
     }
     Rectangle {
-        x: parent.width - width - 10 * Theme.s; y: parent.height - 30 * Theme.s; width: 58 * Theme.s; height: 19 * Theme.s; radius: 3 * Theme.s
-        color: Theme.accent
-        Text { anchors.centerIn: parent; text: "Save"; color: Theme.accentText; font.bold: true; font.pixelSize: Theme.textPx(7.8) }
-        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { Library.saveSubtitles(root.pairs); root.close() } }
+        visible: root.origin === "computer"
+        x: 429 * Theme.s; y: 53 * Theme.s; width: 610 * Theme.s; height: 34 * Theme.s
+        radius: Theme.radiusInner; color: Theme.field
+        SvgIcon { name: "folder"; x: 8 * Theme.s; anchors.verticalCenter: parent.verticalCenter; color: folderArea.containsMouse ? Theme.icoHover : Theme.ico }
+        PText { x: 42 * Theme.s; width: parent.width - 54 * Theme.s; height: parent.height; elide: Text.ElideLeft; color: Theme.heading
+                text: root.source !== "" ? Library.niceFolder(root.source) : root.list > 0 ? qsTr("Next to each video") : qsTr("Choose a folder") }
+        Tap { id: folderArea; anchors.fill: parent; label: qsTr("Choose a folder"); onTapped: pickFolder.open() }
+    }
+    PTextField {
+        id: link
+        visible: root.origin === "link"
+        x: 429 * Theme.s; y: 53 * Theme.s; width: 610 * Theme.s; height: 34 * Theme.s; radius: Theme.radiusInner
+        bordered: false; fill: Theme.field; icon: "link"; iconColor: Theme.ico; inset: 42 * Theme.s; textColor: Theme.heading
+        placeholder: qsTr("Paste a link to a subtitle file, then press Enter")
+        onAccepted: { var u = text.trim(); if (u !== "") { root.trouble = ""; root.busy = u; Library.fetchSubtitle(u) } }
+    }
+    FolderDialog { id: pickFolder; title: qsTr("Choose a folder"); onAccepted: { root.source = Library.localPath(selectedFolder.toString()); root.got = []; root.reload() } }
+    FileDialog {
+        id: pickOne
+        property int row: 0
+        title: qsTr("Add Subtitles")
+        nameFilters: [qsTr("Subtitles") + " (*.srt *.ass *.ssa *.sub *.vtt)"]
+        onAccepted: root.give(row, Library.localPath(selectedFile.toString()))
+    }
+
+    // rien à montrer, téléchargement ou échec
+    PText {
+        visible: text !== ""
+        x: 20 * Theme.s; width: 1008 * Theme.s; y: Math.round(136 * Theme.s - height / 2); horizontalAlignment: Text.AlignHCenter
+        color: root.trouble !== "" ? Theme.accent : Theme.textFaint
+        text: root.busy !== "" ? qsTr("Downloading…") : root.trouble !== "" && view.count === 0 ? root.trouble
+            : view.count > 0 ? "" : root.target !== "file" ? qsTr("No videos here") : root.origin === "link" ? "" : qsTr("No subtitle files in this folder")
+    }
+    ListView {
+        id: view
+        readonly property bool roams: true
+        visible: root.busy === ""
+        y: 96 * Theme.s; width: root.width; height: root.height - y - 72 * Theme.s
+        header: Item { width: 1; height: 20 * Theme.s }
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        model: root.target === "file" ? root.picks : root.pairs
+        delegate: Item {
+            id: row
+            required property var modelData
+            required property int index
+            readonly property bool pick: modelData.path !== undefined
+            readonly property bool on: pick && modelData.on
+            readonly property bool linked: !pick && modelData.srt !== ""
+            width: view.width; height: 40 * Theme.s
+            Rectangle {
+                x: 20 * Theme.s; y: 2 * Theme.s; width: 1008 * Theme.s; height: 36 * Theme.s; radius: Theme.radiusInner
+                color: row.on ? Theme.track : row.pick && rowArea.containsMouse ? Theme.menuHover : "transparent"
+            }
+            // une vidéo seule : le fichier et sa coche
+            SvgIcon { visible: row.pick; name: "subtitle"; color: Theme.textDim; x: 28 * Theme.s; anchors.verticalCenter: parent.verticalCenter }
+            PText { visible: row.pick; x: 66 * Theme.s; width: 900 * Theme.s; height: parent.height; elide: Text.ElideMiddle; text: row.pick ? row.modelData.name : ""; color: Theme.heading }
+            SvgIcon { visible: row.on; name: "check_active"; x: 996 * Theme.s; anchors.verticalCenter: parent.verticalCenter }
+            // dossier ou playlist : la vidéo, un trait, son fichier
+            SvgIcon { visible: !row.pick; name: "video"; color: Theme.textDim; x: 30 * Theme.s; y: 10 * Theme.s }
+            PText { id: film; visible: !row.pick; x: 68 * Theme.s; width: Math.min(implicitWidth, 420 * Theme.s); y: Math.round(22 * Theme.s - height / 2); elide: Text.ElideMiddle; text: row.pick ? "" : row.modelData.name; color: Theme.heading }
+            Row {
+                visible: row.linked
+                layoutDirection: Qt.RightToLeft
+                x: film.x + film.width + 15 * Theme.s; y: 21 * Theme.s; width: 519 * Theme.s - x; height: 2 * Theme.s; clip: true
+                spacing: 7.6 * Theme.s
+                Repeater { model: row.linked ? Math.ceil(parent.width / (15.6 * Theme.s)) : 0; Rectangle { required property int index; width: 8 * Theme.s; height: 2 * Theme.s; color: Theme.linkDash } }
+            }
+            SvgIcon { visible: row.linked; name: "subtitle"; color: srtArea.containsMouse ? Theme.icoHover : Theme.textDim; x: 547 * Theme.s; y: 8 * Theme.s }
+            PText {
+                visible: !row.pick
+                x: 585 * Theme.s; width: 440 * Theme.s; y: Math.round(20 * Theme.s - height / 2); elide: Text.ElideMiddle
+                text: row.pick ? "" : row.linked ? row.modelData.srtName : qsTr("Choose a file")
+                color: row.linked ? Theme.heading : srtArea.containsMouse ? Theme.text : Theme.textFaint
+            }
+            Tap { id: rowArea; enabled: row.pick; anchors.fill: parent; role: Accessible.CheckBox; label: row.pick ? row.modelData.name : ""; on: row.on; onTapped: root.toggle(row.index) }
+            Tap { id: srtArea; enabled: !row.pick; x: 540 * Theme.s; width: 488 * Theme.s; height: parent.height; label: row.pick ? "" : row.modelData.name + ", " + (row.linked ? row.modelData.srtName : qsTr("Choose a file")); onTapped: { pickOne.row = row.index; pickOne.open() } }
+        }
+    }
+    PText {
+        visible: root.trouble !== "" && view.count > 0
+        anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 20 * Theme.s; height: 32 * Theme.s
+        color: Theme.accent; text: root.trouble
     }
 }

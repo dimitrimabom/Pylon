@@ -1,112 +1,51 @@
 import QtQuick
-import QtQuick.Layouts
 
-// Barre de contrôles de 32 unités. Les écarts entre éléments (en unités design) viennent de la capture.
+// Barre de contrôle : une ou deux rangées de 54.
 Item {
     id: root
-    property bool playing: false
-    property real position: 0
-    property real volume: 0.35
-    property string timeCurrent: "00:00:00"
-    property string timeTotal: "00:00:00"
-    property real durationSec: 0
-    property var marks: []
-    property bool syncOn: false
-    property var syncCues: []
-    property real syncDelay: 0
-    signal delayStep(int ms)
-    signal cueJump(int dir)
-    signal playClicked
-    signal prevClicked
-    signal nextClicked
-    signal seekMoved(real v)
-    signal volumeMoved(real v)
-    signal muteClicked
-    signal audioClicked
-    signal subtitlesClicked
-    signal settingsClicked
-    signal queueClicked
-    signal speedClicked
-    signal pipClicked
-    signal fullscreenClicked
-    signal bookmarkClicked
-    property var barItems: ["audio", "subs", "settings", "queue"]
-    // boutons du groupe de droite : identifiant -> forme
-    readonly property var defs: ({
-        audio: { vw: 10, vh: 9, stroke: Glyphs.audio }, subs: { vw: 13, vh: 9, stroke: Glyphs.subtitles },
-        settings: { vw: 11, vh: 11, stroke: Glyphs.settings }, queue: { vw: 10, vh: 8, stroke: Glyphs.queue },
-        pip: { vw: 10, vh: 8, stroke: Glyphs.pip }, fullscreen: { vw: 9, vh: 9, stroke: Glyphs.fullscreen },
-        bookmark: { vw: 8, vh: 10, stroke: Glyphs.bookmark }, speed: { vw: 10, vh: 9, stroke: Glyphs.settings }
-    })
-    function fire(id) {
-        if (id === "audio") audioClicked(); else if (id === "subs") subtitlesClicked(); else if (id === "settings") settingsClicked()
-        else if (id === "queue") queueClicked(); else if (id === "pip") pipClicked(); else if (id === "fullscreen") fullscreenClicked()
-        else if (id === "bookmark") bookmarkClicked(); else if (id === "speed") speedClicked()
+    property BarInfo info: BarInfo {}
+    property var editor: null
+    property bool lined: false                // trait au-dessus des rangées
+    readonly property alias row: lower
+    readonly property alias upperRow: upper
+    signal customize
+
+    readonly property real unit: width / Theme.s
+    readonly property bool compact: unit < 800 && !info.editing             // petite fenêtre (picture in picture) : lecture et barre seulement
+    readonly property bool double: info.editing || (!compact && info.shown.upper.length > 0)
+    // la rangée qui porte la barre de lecture : position de celle-ci, pour la vignette de survol
+    readonly property real seekTop: double && upper.slotOf("seek") ? 0 : lower.y
+
+    // musique : ni sous-titres ni réglages de lecture, et les sauts de 15 s autour du bouton lecture
+    function forMusic(items) {
+        var l = items.filter(i => i !== "subs" && i !== "settings"), p = l.indexOf("play")
+        if (p >= 0 && unit >= 900 && info.layout.lower.concat(info.layout.upper, info.layout.top).indexOf("forward15") < 0 && info.layout.lower.indexOf("backward15") < 0) l.splice(p, 1, "backward15", "play", "forward15")
+        return l
     }
+    function fit(items) { return info.music && !info.editing ? forMusic(items) : items }
 
-    implicitHeight: 32 * Theme.s
-
-    component Gap: Item {
-        property real g: 0
-        Layout.preferredWidth: g * Theme.s
-        Layout.preferredHeight: 1
-    }
-    component TimeText: Text {
-        color: Theme.text
-        font.pixelSize: Theme.textPx(7.6)
-        font.features: { "tnum": 1 }
-    }
-
-    Rectangle { anchors.fill: parent; color: Theme.windowBg }
-    Rectangle { anchors.top: parent.top; width: parent.width; height: 1; color: Theme.borderTop }
-    Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.borderBottom }
-
-    RowLayout {
+    implicitHeight: (double ? 108 : 54) * Theme.s
+    Rectangle { anchors.fill: parent; color: root.info.music ? Theme.musicBar : Theme.windowBg }
+    Rectangle { visible: root.info.music || root.lined; width: parent.width; height: Theme.s; color: Theme.musicBarLine }
+    Rectangle { visible: root.double && root.lined; y: 54 * Theme.s; width: parent.width; height: Theme.s; color: Theme.musicBarLine }
+    MouseArea {                               // un clic à côté d'un bouton ne met pas la vidéo en pause
         anchors.fill: parent
-        anchors.leftMargin: 17 * Theme.s
-        anchors.rightMargin: 11 * Theme.s
-        spacing: 0
-
-        IconButton { vw: 6; vh: 8; fillPath: Glyphs.prev; onClicked: root.prevClicked() }
-        Gap { g: 10 }
-        PlayButton { playing: root.playing; onClicked: root.playClicked() }
-        Gap { g: 11 }
-        IconButton { vw: 6; vh: 8; fillPath: Glyphs.next; onClicked: root.nextClicked() }
-        Gap { g: 21 }
-        TimeText { text: root.timeCurrent }
-        Gap { g: 11 }
-        SeekBar {
-            Layout.fillWidth: true
-            value: root.position
-            duration: root.durationSec
-            marks: root.marks
-            syncMode: root.syncOn; cues: root.syncCues; delaySec: root.syncDelay
-            onDelayStep: (ms) => root.delayStep(ms)
-            onCueJump: (d) => root.cueJump(d)
-            onMoved: (v) => root.seekMoved(v)
-        }
-        Gap { g: 9 }
-        TimeText { text: root.timeTotal }
-        Gap { g: 18 }
-        IconButton {
-            vw: 12; vh: 10
-            strokePath: Glyphs.speaker
-            strokeWidth: 1
-            onClicked: root.muteClicked()
-        }
-        Gap { g: 5 }
-        VolumeWedge { value: root.volume; onMoved: (v) => root.volumeMoved(v) }
-        Gap { g: 16 }
-        RowLayout {
-            spacing: 14 * Theme.s
-            Repeater {
-                model: root.barItems
-                IconButton {
-                    readonly property var d: root.defs[modelData] || root.defs.queue
-                    vw: d.vw; vh: d.vh; strokePath: d.stroke
-                    onClicked: root.fire(modelData)
-                }
-            }
-        }
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onClicked: (m) => { if (m.button === Qt.RightButton && !root.info.editing && !root.compact) root.customize() }
+    }
+    BarRow {
+        id: upper
+        visible: root.double
+        name: "upper"; info: root.info; editor: root.editor; editing: root.info.editing
+        width: parent.width; height: 54 * Theme.s
+        items: root.double ? root.fit(root.info.shown.upper) : []
+    }
+    BarRow {
+        id: lower
+        y: root.double ? 54 * Theme.s : 0
+        name: "lower"; info: root.info; editor: root.editor; editing: root.info.editing
+        width: parent.width; height: 54 * Theme.s
+        brief: root.compact
+        items: root.compact ? ["prev", "play", "next", "seek", "pip"] : root.fit(root.info.shown.lower)
     }
 }
