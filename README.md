@@ -25,11 +25,12 @@ If you are the design's author and would like something changed or removed, plea
 
 ## Try it (alpha, Windows)
 
-**[Download Pylon-Setup-0.2.0.exe](https://github.com/dimitrimabom/Pylon/releases/tag/v0.2.0-alpha)** from the Releases page (pre-release, 64-bit Windows, no VLC or ffmpeg installation needed).
+**[Download Pylon-Setup-0.2.1.exe](https://github.com/dimitrimabom/Pylon/releases/tag/v0.2.1-alpha)** from the Releases page (pre-release, 64-bit Windows, no VLC or ffmpeg installation needed).
 
 - This is still an **alpha**. Expect rough edges, and please report them.
 - The installer is **not code-signed yet**, so Windows SmartScreen may warn you ("More info" → "Run anyway"). You can check the SHA-256 shown in the release notes.
 - It installs for the current user and does not need administrator rights. Your files are never modified.
+- Right-click a video or a song and choose "Open with Pylon". To make Pylon your default player, use Settings → General → Default player.
 - Available in English and French. Pylon follows the language of your system; change it in Settings → General.
 
 ### Tell us what you think

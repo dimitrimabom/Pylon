@@ -7,7 +7,7 @@ import re
 import sys
 import threading
 
-from PySide6.QtCore import QObject, Signal, Slot
+from PySide6.QtCore import Property, QObject, Signal, Slot
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 
 from net import fetch
@@ -46,6 +46,21 @@ def newer(tag, version):
     return bool(re.search(r"\d", tag)) and parts(tag) > parts(version)
 
 
+def default_page():
+    """La page de Windows où choisir Pylon par défaut. Vide si Pylon n'y figure pas (pas installé, autre système)."""
+    if sys.platform != "win32":
+        return ""
+    import winreg
+    for hive, who in ((winreg.HKEY_CURRENT_USER, "User"), (winreg.HKEY_LOCAL_MACHINE, "Machine")):
+        try:
+            with winreg.OpenKey(hive, r"Software\RegisteredApplications") as k:
+                winreg.QueryValueEx(k, "Pylon")
+            return f"ms-settings:defaultapps?registeredApp{who}=Pylon"
+        except OSError:
+            pass
+    return ""
+
+
 class System(QObject):
     opened = Signal("QVariantList")     # fichiers confiés par un autre lancement de Pylon
     update = Signal(str)                # numéro de la nouvelle version
@@ -78,6 +93,17 @@ class System(QObject):
         s.readyRead.connect(read)
         s.disconnected.connect(s.deleteLater)
         read()
+
+    @Property(bool, constant=True)
+    def canBeDefault(self):
+        return default_page() != ""
+
+    @Slot()
+    def chooseDefault(self):
+        """Windows ne laisse aucun programme se mettre par défaut tout seul : on ouvre sa page, le choix se fait là."""
+        page = default_page()
+        if page:
+            os.startfile(page)
 
     @Slot(bool)
     def keepAwake(self, on):
