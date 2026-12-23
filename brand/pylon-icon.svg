@@ -1,10 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="512" height="512">
-  <rect x="4" y="4" width="112" height="112" rx="26" fill="#38BDF8"/>
-  <g transform="translate(14 14) scale(.77)" fill="none" stroke="#0B0B0B" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M60 8 V22"/>
-    <path d="M45 22 H75"/>
-    <path d="M30 42 H90"/>
-    <path d="M56 22 L36 110 M64 22 L84 110"/>
-    <path d="M45.5 80 H74.5"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="2 2 116 116" width="512" height="512" fill="none" stroke="#38BDF8" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M60 8 V22"/>
+  <path d="M45 22 H75"/>
+  <path d="M30 42 H90"/>
+  <path d="M56 22 L36 110 M64 22 L84 110"/>
+  <path d="M45.5 80 H74.5"/>
 </svg>

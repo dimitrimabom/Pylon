@@ -265,3 +265,34 @@ def test_veille_et_priorite():
     bas = k.GetPriorityClass(k.GetCurrentProcess())
     s.setPriority(0)
     assert (bas, k.GetPriorityClass(k.GetCurrentProcess())) == (0x4000, 0x20)
+
+
+def test_formats_de_l_installateur():
+    """« Ouvrir avec » et les applications par défaut proposent les formats que la bibliothèque connaît."""
+    import re
+
+    from library import AUDIO_EXT, VIDEO_EXT
+    iss = (ROOT / "packaging" / "pylon.iss").read_text(encoding="utf-8-sig")
+    for nom, attendu in (("VideoExt", VIDEO_EXT), ("AudioExt", AUDIO_EXT)):
+        assert set(re.search(rf'#define {nom} "(.*)"', iss)[1].split()) == attendu
+
+
+def test_page_par_defaut(monkeypatch):
+    import winreg
+    ouvert = []
+    monkeypatch.setattr(system.os, "startfile", ouvert.append, raising=False)
+
+    def cle(present):
+        def open_key(hive, _):
+            if hive != present:
+                raise OSError
+            return winreg.CreateKey(winreg.HKEY_CURRENT_USER, "Software")
+        monkeypatch.setattr(winreg, "OpenKey", open_key)
+    monkeypatch.setattr(winreg, "QueryValueEx", lambda *_: ("", 1))
+    s = system.System("0")
+    for present, page in ((None, None), (winreg.HKEY_CURRENT_USER, "User"), (winreg.HKEY_LOCAL_MACHINE, "Machine")):
+        cle(present)
+        ouvert.clear()
+        assert s.canBeDefault is (page is not None)
+        s.chooseDefault()
+        assert ouvert == ([f"ms-settings:defaultapps?registeredApp{page}=Pylon"] if page else [])

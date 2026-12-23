@@ -13,7 +13,7 @@ import os
 import sys
 from pathlib import Path
 
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 
 # Version installée (PyInstaller) : libVLC et ses modules sont livrés dans le dossier de l'appli.
 if getattr(sys, "frozen", False):

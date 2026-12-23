@@ -7,9 +7,11 @@ from PySide6.QtSvg import QSvgRenderer
 
 root = Path(__file__).resolve().parent.parent
 app = QGuiApplication(sys.argv)
-r = QSvgRenderer(str(root / "brand" / "pylon-icon.svg"))
+svg = (root / "brand" / "pylon-icon.svg").read_text(encoding="utf-8")
 sizes, blobs = [16, 24, 32, 48, 64, 128, 256], []
 for s in sizes:
+    # aux petites tailles, un trait plus épais reste lisible
+    r = QSvgRenderer(svg.replace('stroke-width="10"', f'stroke-width="{14 if s <= 24 else 12 if s <= 48 else 10}"').encode())
     img = QImage(s, s, QImage.Format_ARGB32)
     img.fill(Qt.transparent)
     p = QPainter(img); r.render(p); p.end()

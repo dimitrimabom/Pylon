@@ -1884,6 +1884,18 @@
         <translation>Démarrage</translation>
     </message>
     <message>
+        <source>Default player</source>
+        <translation>Lecteur par défaut</translation>
+    </message>
+    <message>
+        <source>Choose in Windows</source>
+        <translation>Choisir dans Windows</translation>
+    </message>
+    <message>
+        <source>Opens the Windows page where you can choose Pylon for your videos and music. Windows doesn&apos;t let a program do it by itself.</source>
+        <translation>Ouvre la page de Windows où choisir Pylon pour vos vidéos et votre musique. Windows ne laisse pas un programme le faire tout seul.</translation>
+    </message>
+    <message>
         <source>Show confirmation and error dialogs</source>
         <translation>Afficher les confirmations et les erreurs</translation>
     </message>

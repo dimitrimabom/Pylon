@@ -48,6 +48,7 @@ QtObject {
                 { t: "seg", text: qsTr("Theme"), key: "theme", demo: "dark", opts: [["dark", qsTr("Dark")], ["light", qsTr("Light")], ["system", qsTr("System")]] },
                 { t: "accent", text: qsTr("Accent color"), key: "accent" }] },
             { title: qsTr("Startup"), rows: [
+                { t: "button", text: qsTr("Default player"), label: qsTr("Choose in Windows"), wide: true, extra: true, when: () => System.canBeDefault, act: () => System.chooseDefault(), tip: qsTr("Opens the Windows page where you can choose Pylon for your videos and music. Windows doesn't let a program do it by itself.") },
                 { t: "toggle", text: qsTr("Show confirmation and error dialogs"), key: "confirm", demo: false, tip: qsTr("Asks before clearing or resetting something, and shows playback errors in a window instead of a short message.") },
                 { t: "toggle", text: qsTr("Check for updates automatically"), key: "updates", demo: false, then: v => { if (v) System.checkUpdate() }, tip: qsTr("Each time Pylon starts, asks GitHub whether a newer version exists. Nothing is downloaded and nothing about you is sent.") }] },
             { title: qsTr("Diagnostics"), rows: [
