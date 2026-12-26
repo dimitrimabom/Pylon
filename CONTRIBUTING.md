@@ -1,19 +1,16 @@
-# Contributing to Pylon
+# Contributing to RLC
 
-Thanks for wanting to help! Small contributions are welcome.
+Thanks for wanting to help! Small contributions are welcome, in English or French.
 
-## Quick start
-1. Fork the repo and create a branch.
-2. Run the app (see the README). The UI is in `src/pylon/qml/`, the player/library logic in `src/pylon/*.py`.
-3. Keep changes focused; describe what you changed and why. A screenshot helps for visual changes.
-4. Open a pull request.
+1. Fork the repository and create a branch.
+2. Run the app (see "Build it" in the README). The interface is in `app/ui`, the rest in `app/src`.
+3. Keep changes focused, and say what you changed and why. A screenshot helps for visual changes.
+4. Run `cargo test --release` in `app`, then open a pull request.
 
 ## Guidelines
-- Follow the Figma design; if you deviate, say why.
-- No dead settings: every option in the UI must have a real effect.
-- Do not add the VLC name or cone, and do not add GPL-only dependencies (the project is LGPL).
-- Do not commit the Figma exports or other people's artwork.
-- Be kind. Beginners are welcome; ask questions in the issue.
-
-## Good first tasks
-See the "Help wanted" list in the README and issues labelled `good first issue`.
+- No dead buttons: everything in the interface must do something.
+- Colours and sizes come from `app/ui/theme.slint`.
+- Every text exists in English and French.
+- Do not add the VLC cone, nor exports of the Figma file or other people's artwork.
+- RLC is under the GNU GPL v3, and so are contributions.
+- Be kind. Beginners are welcome; ask questions in the issues.

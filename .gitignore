@@ -1,25 +1,5 @@
-# environnement Python (se recrée avec pip)
-.venv/
+target/
 __pycache__/
-*.pyc
-
-# fichiers de test lourds (se régénèrent avec ffmpeg)
-test/*.mp4
-
-# builds et fichiers temporaires
-build/
-dist/
-*.log
-spike_out.png
-test/*.mkv
-packaging/dist/
-packaging/build/
-packaging/Output/
-packaging/build.log
-
-# design du Figma : ne pas publier
-/design/
-Pylon-design-Claude-Code.zip
-
-# ffmpeg livré dans l'installateur (110 Mo) : voir packaging/LICENSES.txt
-packaging/ffmpeg/
+setup/build/
+setup/Output/
+.venv/

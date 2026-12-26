@@ -9,16 +9,16 @@ from PySide6.QtSvg import QSvgRenderer
 
 root = Path(__file__).resolve().parent.parent
 app = QGuiApplication(sys.argv)
-FONTS = root / "src" / "pylon" / "assets" / "fonts"
+FONTS = root / "brand" / "fonts"
 W, H = 1280, 400
 
 
 def text(s, x, y, px, face, spacing=0.0):
-    """Le texte en tracés : GitHub n'a pas la police Inter."""
+    """Le texte en tracés : GitHub n'a pas la police Chakra Petch."""
     fam = QFontDatabase.applicationFontFamilies(QFontDatabase.addApplicationFont(str(FONTS / face)))[0]
     f = QFont(fam)
     f.setPixelSize(px)
-    f.setWeight({"Inter_600SemiBold.ttf": QFont.DemiBold, "Inter_400Regular.ttf": QFont.Normal}[face])
+    f.setWeight({"ChakraPetch_700Bold.ttf": QFont.Bold, "ChakraPetch_400Regular.ttf": QFont.Normal}[face])
     f.setLetterSpacing(QFont.AbsoluteSpacing, spacing)
     f.setHintingPreference(QFont.PreferNoHinting)
     p = QPainterPath()
@@ -97,7 +97,7 @@ out.append('<g fill="none" stroke="#7DD8FF" stroke-linecap="round">' + "".join(f
 out.append(f'<circle cx="{knob[0]:.1f}" cy="{knob[1]:.1f}" r="34" fill="url(#halo)"/><rect x="{knob[0] - 5:.1f}" y="{knob[1] - 14:.1f}" width="10" height="28" rx="3.5" fill="#fff"/>')
 out.append('<path d="M0 366C200 350 420 358 640 364S1000 344 1280 358V400H0Z" fill="#06121f"/>')
 
-svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="Pylon">
+svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="RLC">
 <defs>
 <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050d18"/><stop offset=".35" stop-color="#0c2a45"/><stop offset=".6" stop-color="#2a6285"/><stop offset=".78" stop-color="#e09a62"/></linearGradient>
 <linearGradient id="calm" x1="0" x2="1"><stop offset="0" stop-color="#06121f" stop-opacity=".9"/><stop offset=".34" stop-color="#06121f" stop-opacity=".6"/><stop offset=".58" stop-color="#06121f" stop-opacity="0"/></linearGradient>
@@ -109,8 +109,8 @@ svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{
 <rect width="{W}" height="{H}" fill="url(#sun)"/>
 <rect width="{W}" height="{H}" fill="url(#calm)"/>
 {chr(10).join(out)}
-<path fill="#fff" d="{text("Pylon", 66, 196, 120, "Inter_600SemiBold.ttf", -5)}"/>
-<path fill="#c9dbe8" d="{text("A modern, open source media player", 74, 246, 25, "Inter_400Regular.ttf", -.2)}"/>
+<path fill="#fff" d="{text("RLC", 68, 196, 124, "ChakraPetch_700Bold.ttf", 0)}"/>
+<path fill="#c9dbe8" d="{text("A modern, open source media player", 74, 246, 26, "ChakraPetch_400Regular.ttf", 0)}"/>
 </svg>
 '''
 (root / "brand" / "banner.svg").write_text(svg, encoding="utf-8", newline="\n")
@@ -121,3 +121,8 @@ QSvgRenderer(svg.encode()).render(p, QRectF(0, 0, W * 2, H * 2))
 p.end()
 img.save(str(root / "brand" / "banner.png"))
 print("ok", len(svg))
+
+# logo avec le nom : symbole inchangé + « RLC » en tracés
+MARK = "M60 8V22M45 22H75M30 42H90M56 22L36 110M64 22L84 110M45.5 80H74.5"
+for nom, trait, encre in (("rlc-logo-dark", "#38BDF8", "#FFFFFF"), ("rlc-logo-light", "#0284C7", "#0E1116"), ("rlc-logo-white", "#FFFFFF", "#FFFFFF"), ("rlc-logo-black", "#000000", "#000000")):
+    (root / "brand" / f"{nom}.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="22 0 252 120" role="img" aria-label="RLC"><path d="{MARK}" fill="none" stroke="{trait}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="{text("RLC", 108, 90, 88, "ChakraPetch_700Bold.ttf")}" fill="{encre}"/></svg>', encoding="utf-8", newline="\n")

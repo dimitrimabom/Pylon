@@ -1,0 +1,168 @@
+import { T, Label, Btn } from "theme.slint";
+import { Field, Push } from "lib.slint";
+
+// Cadre commun des boîtes : fond assombri, titre, croix, boutons du bas.
+component Box inherits Rectangle {
+    in property <string> title; in property <float> w; in property <float> h;
+    in property <string> no; in property <string> yes; in property <bool> able: true;
+    callback away(); callback save();
+    background: #00000099;
+    TouchArea { clicked => { root.away(); } scroll-event(e) => { accept } }
+    Rectangle {
+        width: root.w * T.u; height: root.h * T.u; border-radius: 10 * T.u; background: T.bar; border-width: 1px; border-color: T.panel-edge; clip: true;
+        TouchArea { }
+        Rectangle { y: 0; height: 50 * T.u; background: T.header; Label { x: 20 * T.u; width: parent.width - 80 * T.u; text: root.title; }
+            Btn { x: parent.width - 43 * T.u; icon: @image-url("icons/close.svg"); label: T.fr ? "Fermer" : "Close"; clicked => { root.away(); } } }
+        @children
+        Push { x: 20 * T.u; y: parent.height - 54 * T.u; text: root.no; clicked => { root.away(); } }
+        Push { x: parent.width - self.width - 20 * T.u; y: parent.height - 54 * T.u; main: true; able: root.able; text: root.yes; clicked => { root.save(); } }
+    }
+}
+// Adresses réseau : une par ligne, et le nom de la playlist qui les gardera.
+export component NetBox inherits Rectangle {
+    in property <bool> wait;             // listes en cours de lecture
+    in property <string> bad;
+    callback save(string, string); callback away();
+    init => { links.focus(); }
+    property <bool> low: root.height < 660 * T.u;      // fenêtre basse : la zone des adresses se tasse
+    property <float> area: root.low ? 90 : 192;
+    Box {
+        title: T.fr ? "Ouvrir un flux réseau" : "Open network stream"; w: 860; h: 440 + root.area - 1;
+        no: T.fr ? "Annuler" : "Cancel"; yes: root.wait ? (T.fr ? "Ouverture…" : "Opening…") : (T.fr ? "Enregistrer et lire" : "Save and play"); able: links.text != "" && !root.wait;
+        away => { root.away(); } save => { root.save(links.text, title.text); }
+        Label { x: 20 * T.u; y: 74 * T.u; height: 26 * T.u; text: T.fr ? "Adresse" : "Network URL"; font-size: 16 * T.u; color: T.title; }
+        Label { x: 20 * T.u; y: 104 * T.u; height: 26 * T.u; text: root.bad != "" ? root.bad : T.fr ? "Tu peux en mettre plusieurs, une par ligne." : "You can enter multiple links, one per line."; color: root.bad != "" ? T.cut : T.dim; }
+        Rectangle {
+            x: 20 * T.u; y: 146 * T.u; width: 820 * T.u; height: root.area * T.u; border-radius: 4 * T.u; background: T.sunk; clip: true;
+            TouchArea { mouse-cursor: text; clicked => { links.focus(); } }
+            if links.text == "": Label { x: 14 * T.u; y: 8 * T.u; height: 22 * T.u; text: "https://www.example.com/stream.avi"; color: T.mark; }
+            f := Flickable {
+                x: 14 * T.u; y: 8 * T.u; width: parent.width - 28 * T.u; height: parent.height - 16 * T.u; interactive: false;
+                content-width: self.width; content-height: max(self.height, links.preferred-height);
+                links := TextInput {
+                    width: f.width; height: max(f.height, self.preferred-height); single-line: false; wrap: char-wrap; font-family: T.font; font-size: 14 * T.u; color: T.title;
+                    selection-background-color: T.accent; selection-foreground-color: T.on-accent; accessible-role: text-input; accessible-label: T.fr ? "Adresse" : "Network URL";
+                    cursor-position-changed(p) => { if (p.y + f.content-y < 0) { f.content-y = -p.y; } else if (p.y + 22 * T.u + f.content-y > f.height) { f.content-y = f.height - p.y - 22 * T.u; } }
+                    key-pressed(e) => { if (e.text == Key.Escape) { root.away(); return accept; } if (e.text == Key.Return && e.modifiers.control) { if (self.text != "" && !root.wait) { root.save(self.text, title.text); } return accept; } if (e.text == Key.Tab) { title.grab(); return accept; } reject }
+                }
+            }
+        }
+        Rectangle { x: 20 * T.u; y: (146 + root.area + 21) * T.u; width: 820 * T.u; height: 1px; background: T.rule; }
+        Label { x: 20 * T.u; y: (146 + root.area + 42) * T.u; height: 26 * T.u; text: T.fr ? "Nom de la playlist (facultatif)" : "Playlist name (optional)"; font-size: 16 * T.u; color: T.title; }
+        Label { x: 20 * T.u; y: (146 + root.area + 72) * T.u; height: 26 * T.u; text: T.fr ? "La playlist sera gardée sous ce nom, dans Réseau." : "The playlist will be saved under this title, in Network."; color: T.dim; }
+        title := Field { x: 20 * T.u; y: (146 + root.area + 112) * T.u; width: 820 * T.u; fill: T.sunk; hint: T.fr ? "Par exemple : Mes radios" : "e.g. Favorite TV channels"; accepted => { if (links.text != "" && !root.wait) { root.save(links.text, title.text); } } escaped => { root.away(); } }
+    }
+}
+component Pick inherits Rectangle {
+    in property <string> text; in property <string> hint; in property <bool> able: true; in property <bool> list;
+    callback open(length, length);
+    x: 180 * T.u; width: 440 * T.u; height: 36 * T.u; border-radius: 6 * T.u; background: T.sunk; opacity: root.able ? 1 : 0.35;
+    if root.list: Rectangle { x: 2 * T.u; y: 2 * T.u; width: parent.width - 4 * T.u; height: 32 * T.u; border-radius: 4 * T.u; background: la.has-hover ? T.hover : T.control; }
+    Label { x: (root.list ? 16 : 14) * T.u; width: (root.list ? 380 : 310) * T.u; text: root.text != "" ? root.text : root.hint; color: root.text != "" ? T.text : T.mark; }
+    if root.list: Image { x: parent.width - 40 * T.u; width: 24 * T.u; height: 24 * T.u; source: @image-url("icons/chevron_down.svg"); colorize: T.ico; }
+    la := TouchArea { enabled: root.able; mouse-cursor: pointer; clicked => { root.open(self.absolute-position.x, self.absolute-position.y + 38 * T.u); } }
+    if !root.list: Push { x: parent.width - self.width - 2 * T.u; height: 32 * T.u; able: root.able; text: T.fr ? "Parcourir" : "Browse"; clicked => { root.open(0px, 0px); } }
+}
+// Convertir un fichier. La conversion continue quand on ferme la boîte.
+export component ConvertBox inherits Rectangle {
+    in property <bool> busy; in property <float> progress; in property <string> source; in property <string> format; in property <string> size; in property <string> target; in property <string> about; in property <bool> sizable;
+    callback save(); callback away(); callback pick(string, length, length);
+    Box {
+        w: 640; h: root.busy ? 230 : 372;
+        title: root.busy ? (T.fr ? "Conversion en cours" : "Converting") : (T.fr ? "Convertir" : "Convert"); able: root.busy || root.source != "";
+        no: root.busy ? (T.fr ? "Fermer" : "Close") : (T.fr ? "Annuler" : "Cancel"); yes: root.busy ? (T.fr ? "Arrêter" : "Stop") : (T.fr ? "Convertir" : "Convert");
+        away => { root.away(); } save => { root.save(); }
+        if !root.busy: Rectangle {
+            Label { x: 20 * T.u; y: 70 * T.u; height: 36 * T.u; text: T.fr ? "Fichier" : "File"; }
+            Pick { y: 70 * T.u; text: root.source; hint: T.fr ? "Choisis une vidéo ou une musique" : "Choose a video or a song"; open(x, y) => { root.pick("source", x, y); } }
+            Label { x: 20 * T.u; y: 118 * T.u; height: 36 * T.u; text: "Format"; }
+            Pick { y: 118 * T.u; list: true; text: root.format; open(x, y) => { root.pick("format", x, y); } }
+            Label { x: 20 * T.u; y: 166 * T.u; height: 36 * T.u; text: T.fr ? "Taille de l'image" : "Picture size"; opacity: root.sizable ? 1 : 0.35; }
+            Pick { y: 166 * T.u; list: true; able: root.sizable; text: root.size; open(x, y) => { root.pick("size", x, y); } }
+            Label { x: 20 * T.u; y: 214 * T.u; height: 36 * T.u; text: T.fr ? "Enregistrer sous" : "Save to"; }
+            Pick { y: 214 * T.u; able: root.source != ""; text: root.target; open(x, y) => { root.pick("target", x, y); } }
+            Label { x: 180 * T.u; y: 260 * T.u; width: 440 * T.u; height: 44 * T.u; wrap: word-wrap; color: T.dim; text: root.about; }
+        }
+        if root.busy: Rectangle {
+            Label { x: 20 * T.u; y: 66 * T.u; width: 500 * T.u; height: 28 * T.u; text: root.target; }
+            Label { x: 540 * T.u; y: 66 * T.u; width: 80 * T.u; height: 28 * T.u; horizontal-alignment: right; text: floor(root.progress * 100) + " %"; color: T.title; }
+            Rectangle { x: 20 * T.u; y: 104 * T.u; width: 600 * T.u; height: 16 * T.u; border-radius: 4 * T.u; background: T.track;
+                Rectangle { x: 2 * T.u; y: 2 * T.u; width: root.progress * (parent.width - 4 * T.u); height: 12 * T.u; border-radius: 3 * T.u; background: T.accent; } }
+            Label { x: 20 * T.u; y: 130 * T.u; height: 26 * T.u; color: T.dim; text: T.fr ? "Tu peux fermer cette boîte et continuer à regarder." : "You can close this box and keep watching."; }
+        }
+    }
+}
+// Touche de clavier.
+component Cap inherits Rectangle {
+    in property <string> text; in property <length> v;
+    width: max(46 * root.v, l.preferred-width + 30 * root.v); height: 48 * root.v;
+    Rectangle { y: 10 * root.v; height: 38 * root.v; border-radius: 12 * root.v; background: T.rule; }
+    Rectangle { y: 0; height: 42 * root.v; border-radius: 12 * root.v; background: T.bar; border-width: 3 * root.v; border-color: T.panel-edge; l := Label { text: root.text; font-size: 17 * root.v; color: T.strong; } }
+}
+// Premier lancement : dossier, couleur, raccourcis.
+export component Welcome inherits Rectangle {
+    in-out property <int> step; in-out property <string> folder; in property <string> bad;
+    callback next(); callback back(); callback browse(); callback tint(int);
+    property <length> v: min(T.u, min(root.width / 1100, root.height / 769));
+    background: #00000099;
+    TouchArea { scroll-event(e) => { accept } }
+    Rectangle {
+        width: 1090 * root.v; height: 759 * root.v; border-radius: 14 * root.v; background: T.stage; border-width: 1px; border-color: T.edge; clip: true;
+        if root.step == 0: Rectangle {
+            Image { source: @image-url("icons/rlc.svg"); width: 150 * root.v; height: 150 * root.v; y: 112 * root.v; }
+            Label { y: 280 * root.v; height: 50 * root.v; text: T.fr ? "Bienvenue dans RLC" : "Welcome to RLC"; font-size: 34 * root.v; color: T.strong; }
+            Label { x: 248 * root.v; y: 362 * root.v; width: 595 * root.v; height: 84 * root.v; wrap: word-wrap; vertical-alignment: top; font-size: 17 * root.v; color: T.heading;
+                text: T.fr ? "RLC lit presque tous les fichiers vidéo et audio, ainsi que les flux du réseau. Il retient où tu en es et range tes vidéos et ta musique." : "RLC plays most video and audio files as well as network streams. It remembers where you stopped and keeps your videos and music tidy."; }
+            Label { x: 248 * root.v; y: 495 * root.v; width: 595 * root.v; height: 26 * root.v; font-size: 14 * root.v; color: root.bad != "" ? T.cut : T.text; text: root.bad != "" ? root.bad : T.fr ? "RLC rangera ici les vidéos et les musiques de ce dossier. Rien n'est déplacé." : "RLC will list the videos and music from this folder. Nothing is moved."; }
+            f := Field { x: 248 * root.v; y: 533 * root.v; width: 471 * root.v; fill: T.sunk; hint: T.fr ? "Dossier" : "Folder"; init => { self.text = root.folder; } edited(t) => { root.folder = t; } accepted => { root.next(); }
+                property <string> from: root.folder; changed from => { if (self.text != self.from) { self.text = self.from; } } }
+            Push { x: 729 * root.v; y: 533 * root.v; width: 114 * root.v; text: T.fr ? "Parcourir" : "Browse"; clicked => { root.browse(); } }
+        }
+        if root.step == 1: Rectangle {
+            // le lecteur en petit, à la couleur choisie
+            Rectangle {
+                x: 17 * root.v; y: 19 * root.v; width: 1056 * root.v; height: 594 * root.v; background: T.track; clip: true;
+                Rectangle { y: 0; height: 22 * root.v; background: T.bar;
+                    Image { x: 8 * root.v; width: 12 * root.v; height: 12 * root.v; source: @image-url("icons/rlc.svg"); }
+                    for i in [{ s: @image-url("icons/minimize.svg"), x: 81 }, { s: @image-url("icons/maximize.svg"), x: 61 }, { s: @image-url("icons/fullscreen.svg"), x: 41 }, { s: @image-url("icons/close.svg"), x: 21 }]: Image { x: parent.width - i.x * root.v; width: 13 * root.v; height: 13 * root.v; source: i.s; colorize: T.ico; } }
+                Label { y: 215 * root.v; height: 36 * root.v; text: T.fr ? "Choisis ta couleur" : "Select your preferred color"; font-size: 24 * root.v; color: T.title; }
+                Label { y: 257 * root.v; height: 26 * root.v; text: T.fr ? "Tu pourras en changer dans les réglages." : "You can change it later in the settings."; font-size: 17 * root.v; color: T.heading; }
+                Rectangle { y: parent.height - self.height; height: 30 * root.v; background: T.bar;
+                    Image { x: 12 * root.v; width: 13 * root.v; height: 13 * root.v; source: @image-url("icons/previous.svg"); colorize: T.ico; }
+                    Rectangle { x: 32 * root.v; width: 30 * root.v; height: 16 * root.v; border-radius: 4 * root.v; background: T.accent; Image { width: 13 * root.v; height: 13 * root.v; source: @image-url("icons/play.svg"); colorize: T.on-accent; } }
+                    Image { x: 68 * root.v; width: 13 * root.v; height: 13 * root.v; source: @image-url("icons/next.svg"); colorize: T.ico; }
+                    Label { x: 95 * root.v; text: "00:02:10"; font-size: 8 * root.v; }
+                    Rectangle { x: 140 * root.v; width: 680 * root.v; height: 16 * root.v; border-radius: 3 * root.v; background: T.track;
+                        Rectangle { x: 1 * root.v; width: 240 * root.v; height: 13 * root.v; border-radius: 2 * root.v; background: T.accent-dim; }
+                        Rectangle { x: 238 * root.v; width: 4 * root.v; height: 13 * root.v; border-radius: 2 * root.v; background: T.strong; } }
+                    Label { x: 830 * root.v; text: "00:25:40"; font-size: 8 * root.v; }
+                    for i in [{ s: @image-url("icons/volume_high.svg"), x: 880 }, { s: @image-url("icons/audio.svg"), x: 954 }, { s: @image-url("icons/subtitles.svg"), x: 977 }, { s: @image-url("icons/playback_settings.svg"), x: 1000 }, { s: @image-url("icons/lists.svg"), x: 1026 }]: Image { x: i.x * root.v; width: 13 * root.v; height: 13 * root.v; source: i.s; colorize: T.ico; }
+                    Rectangle { x: 899 * root.v; width: 44 * root.v; height: 2 * root.v; background: T.line; Rectangle { x: 0; width: 22 * root.v; background: T.strong; } } }
+            }
+            // le bleu ouvre la rangée, l'orange la ferme
+            for k[i] in [0, 2, 3, 4, 5, 6, 7, 8, 9, 1]: Rectangle {
+                property <color> c: T.accents[k]; property <bool> on: self.c == T.accent;
+                x: (73 + 71 * i - 32) * root.v; y: 655 * root.v; width: 64 * root.v; height: 64 * root.v; accessible-role: radio-button; accessible-checked: self.on; accessible-action-default => { root.tint(k); }
+                if self.on: Rectangle { border-radius: self.width / 2; border-width: 4 * root.v; border-color: parent.c.with-alpha(0.35); }
+                Rectangle { width: 40 * root.v; height: 40 * root.v; border-radius: 20 * root.v; background: parent.on || da.has-hover ? parent.c : parent.c.with-alpha(0.52); }
+                da := TouchArea { mouse-cursor: pointer; clicked => { root.tint(k); } }
+            }
+        }
+        if root.step == 2: Rectangle {
+            Label { y: 61 * root.v; height: 40 * root.v; text: T.fr ? "Les raccourcis clavier de base" : "Learn the basic keyboard shortcuts"; font-size: 24 * root.v; color: T.title; }
+            for k[i] in [
+                { t: T.fr ? "Lecture / pause" : "Play / pause", a: T.fr ? "Espace" : "Space", b: "" }, { t: T.fr ? "Plein écran" : "Full screen", a: "F", b: "" },
+                { t: T.fr ? "Reculer / avancer" : "Seek backward / forward", a: "←", b: "→" }, { t: T.fr ? "Monter / baisser le son" : "Volume up / down", a: "↑", b: "↓" },
+                { t: T.fr ? "Fichier précédent / suivant" : "Previous / next item", a: "P", b: "N" }, { t: T.fr ? "File d'attente" : "Queue", a: "Q", b: "" },
+                { t: T.fr ? "Image précédente / suivante" : "Previous / next frame", a: ",", b: "." }, { t: T.fr ? "Petite fenêtre" : "Small window", a: "W", b: "" },
+                { t: T.fr ? "Changer de sous-titres" : "Cycle subtitle track", a: "V", b: "" }, { t: T.fr ? "Changer de piste audio" : "Cycle audio track", a: "B", b: "" }]: Rectangle {
+                x: (mod(i, 2) == 0 ? 62 : 605) * root.v; y: (154 + 82 * floor(i / 2)) * root.v; width: 440 * root.v; height: 48 * root.v;
+                Label { x: 0; width: 236 * root.v; height: 42 * root.v; y: 0; text: k.t; font-size: 17 * root.v; color: T.heading; }
+                HorizontalLayout { x: 240 * root.v; spacing: 10 * root.v; alignment: start; Cap { v: root.v; text: k.a; } if k.b != "": Label { height: 42 * root.v; text: "/"; font-size: 17 * root.v; } if k.b != "": Cap { v: root.v; text: k.b; } }
+            }
+            Label { x: 62 * root.v; y: 670 * root.v; height: 34 * root.v; text: T.fr ? "La liste complète est dans le menu, Raccourcis clavier." : "Find the full list in the menu, Keyboard shortcuts."; color: T.dim; font-size: 14 * root.v; }
+        }
+        if root.step > 0: Push { x: 820 * root.v; y: 671 * root.v; width: 100 * root.v; text: T.fr ? "Retour" : "Back"; clicked => { root.back(); } }
+        Push { x: 928 * root.v; y: 671 * root.v; width: 100 * root.v; main: true; text: root.step < 2 ? (T.fr ? "Suivant" : "Next") : (T.fr ? "Terminer" : "Finish"); clicked => { root.next(); } }
+    }
+}
