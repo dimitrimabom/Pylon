@@ -1,5 +1,5 @@
-name: I need support using Pylon
-description: You are stuck installing or using Pylon
+name: I need support using RLC
+description: You are stuck installing or using RLC
 labels: ["support"]
 body:
   - type: textarea
@@ -11,7 +11,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Pylon version
+      label: RLC version
   - type: input
     id: os
     attributes:

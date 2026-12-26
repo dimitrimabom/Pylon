@@ -1,0 +1,33 @@
+[package]
+name = "rlc"
+version = "0.4.0"
+edition = "2021"
+license = "GPL-3.0-only"
+description = "A modern media player for Windows, built with Rust and Slint on libVLC"
+repository = "https://github.com/dimitrimabom/RLC"
+build = "build.rs"
+
+[dependencies]
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png"] }
+resvg = { version = "0.49", default-features = false }
+slint = { version = "1.19.1", default-features = false, features = ["compat-1-2", "std", "backend-winit", "renderer-femtovg", "unstable-winit-030"] }
+
+[dependencies.windows]
+version = "0.62.2"
+features = [
+  "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_LibraryLoader", "Win32_System_Com", "Win32_UI_Shell", "Win32_UI_Shell_Common",
+  "Win32_UI_WindowsAndMessaging", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_Power", "Win32_Globalization", "Win32_Networking_WinInet", "Win32_System_DataExchange", "Win32_System_Memory",
+]
+
+[build-dependencies]
+slint-build = "1.19.1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+
+# copie de femtovg 0.28.0 : les programmes graphiques se préparent à la demande, l'ouverture passe de 3 s à moins d'une
+[patch.crates-io]
+femtovg = { path = "vendor/femtovg" }

@@ -1,0 +1,66 @@
+import "fonts/ChakraPetch_400Regular.ttf";
+import "fonts/ChakraPetch_700Bold.ttf";
+
+// Couleurs, tailles et langue. `u` : une unité du design (1920 de large).
+export global T {
+    in property <length> u: 1px;
+    in property <bool> fr: false;
+    in property <color> accent: #38BDF8;
+    in property <color> accent-dim: #12445c;
+    in property <[color]> accents;
+    out property <color> title: #d5d5d5;
+    out property <color> bar: #1b1b1b;
+    out property <color> stage: #0e0e0e;
+    out property <color> track: #050505;
+    out property <color> line: #565656;
+    out property <color> ico: #8f8f8f;
+    out property <color> ico-hover: #d0d0d0;
+    out property <color> text: #a9a9a9;
+    out property <color> strong: #ffffff;
+    in property <color> on-accent: #151515;
+    out property <color> outline: #14202b;
+    out property <color> cable: #2f6f93;
+    out property <color> cut: #E15032;
+    out property <color> close: #c42b1c;
+    out property <color> edge: #4a4a4a;
+    // panneaux
+    in property <color> accent-mid: #2e9ac9;
+    out property <color> header: #090909;
+    out property <color> sunk: #090909;
+    out property <color> control: #191919;
+    out property <color> hover: #232323;
+    out property <color> rule: #2c2c2c;
+    out property <color> panel-edge: #3a3a3a;
+    out property <color> knob-off: #404040;
+    out property <color> mark: #666666;
+    out property <color> heading: #969696;
+    out property <color> dim: #848484;
+    out property <string> font: "Chakra Petch";
+}
+// Icônes qui portent la couleur du thème : refaites quand elle change.
+export global Ico {
+    in property <image> video: @image-url("icons/video_duo.svg");
+    in property <image> audio: @image-url("icons/audio_duo.svg");
+    in property <image> subs: @image-url("icons/subtitles_duo.svg");
+    in property <image> playback: @image-url("icons/playback_selected_duo.svg");
+    in property <image> queue: @image-url("icons/queue_duo.svg");
+    in property <image> bookmarks: @image-url("icons/bookmarks_duo.svg");
+    in property <image> chapters: @image-url("icons/chapters_duo.svg");
+}
+export component Label inherits Text { font-family: T.font; color: T.text; font-size: 14 * T.u; vertical-alignment: center; overflow: elide; }
+export component Btn inherits Rectangle {
+    in property <image> icon;
+    in property <length> size: 24 * T.u;
+    in property <string> label;
+    in property <color> hover: transparent;
+    in property <bool> enabled-look: true;
+    in property <bool> lit;              // actif : icône à la couleur du thème
+    callback clicked;
+    width: 36 * T.u; height: 36 * T.u;
+    background: a.has-hover ? root.hover : transparent;
+    accessible-role: button; accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    opacity: root.enabled-look ? 1 : 0.35;
+    Image { width: root.size; height: root.size; source: root.icon; colorize: root.lit ? T.accent : a.has-hover ? T.ico-hover : T.ico; }
+    a := TouchArea { clicked => { root.clicked(); } }
+}

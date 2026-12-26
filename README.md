@@ -1,97 +1,73 @@
-<p align="center"><img src="brand/banner.svg" alt="Pylon — a modern, community-driven media player with a VLC-style interface"></p>
+<p align="center"><img src="brand/banner.png" alt="RLC, a modern, open source media player"></p>
 
-# Pylon
+# RLC
 
-<p align="center"><img src="docs/screenshots/demo.gif" width="720" alt="A quick tour of Pylon: player, side library, library, music mode, customization, light theme"></p>
+**A modern, open source media player for Windows.**
+Built with Rust and [Slint](https://slint.dev/) on top of the [libVLC](https://www.videolan.org/vlc/libvlc.html) playback engine.
 
-**A modern, community-driven media player with a VLC-style interface.**
-Built with Qt/QML (PySide6) on top of the [libVLC](https://www.videolan.org/vlc/libvlc.html) playback engine.
+> 🇫🇷 *RLC est un lecteur de vidéos et de musique pour Windows, en français et en anglais. Il est écrit en Rust et lit les fichiers avec le moteur libVLC. Tout est dans l'installateur : rien d'autre à installer.*
 
-> Pylon is an independent project. It is **not** made by, affiliated with, or endorsed by VideoLAN. It uses the libVLC engine ("Powered by libVLC") but is not a fork of the VLC application.
+RLC is the new version of **Pylon**, rewritten from scratch. The Python version stays in the history of this repository, under the tag `v0.2.1-alpha`.
 
-> 🇫🇷 *Pylon est un lecteur multimédia communautaire à l'interface inspirée de VLC, construit avec Qt/QML sur le moteur libVLC. Les contributions sont les bienvenues, même pour de petites choses.*
+![The player](docs/player.png)
 
-## Where this comes from
+## Download
 
-Pylon is an attempt to turn a community design into a real, working player.
+**[Download RLC for Windows](https://github.com/dimitrimabom/RLC/releases)** (64-bit, about 25 MB)
 
-- **Design:** [VLC Redesign (Community)](https://www.figma.com/design/brj874B5fHJXFv7zJ57enB/VLC-Redesign--Community-?node-id=0-1&p=f&t=UBmIIWOwJHbvGyaN-0) on Figma, by **juxtopposed**.
-  Full credit for the layout, flows and visual language goes to them. The design images are *not* included in this repository; the interface icons were exported from the design.
-- **The designer's own video about this design:** https://www.youtube.com/watch?v=ERFeOgqk324
-- **The designer's YouTube channel:** https://www.youtube.com/@juxtopposed
+- The playback engine is included. You do not need VLC, and a VLC you already have is left alone.
+- It installs for the current user, without administrator rights.
+- The installer is not code-signed yet, so Windows may show a warning: "More info", then "Run anyway". The SHA-256 is in the release notes.
+- If you have Pylon, the installer uninstalls it. RLC takes over your library, playlists, bookmarks and settings.
+- This is still an **alpha**: expect rough edges, and please report them.
 
-The default accent is sky blue (the original design uses orange), and the logo is an electric pylon.
-If you are the design's author and would like something changed or removed, please open an issue.
+## What it does
 
-## Try it (alpha, Windows)
+- Plays most video and audio files, network streams and playlists
+- Subtitles (delay, size, colour), audio tracks, equalizer, picture settings, speed, chapters, bookmarks
+- Library with folders, playlists, favourites, search and resume, full screen or next to the video
+- The waveform of a song or video in the seek bar, and a preview of the picture when you hover it
+- Music view, small always-visible window, queue
+- Converts to MP4, MKV, MP3, M4A and WAV
+- Editable keyboard shortcuts, 10 accent colours, English and French
 
-**[Download Pylon-Setup-0.2.1.exe](https://github.com/dimitrimabom/Pylon/releases/tag/v0.2.1-alpha)** from the Releases page (pre-release, 64-bit Windows, no VLC or ffmpeg installation needed).
-
-- This is still an **alpha**. Expect rough edges, and please report them.
-- The installer is **not code-signed yet**, so Windows SmartScreen may warn you ("More info" → "Run anyway"). You can check the SHA-256 shown in the release notes.
-- It installs for the current user and does not need administrator rights. Your files are never modified.
-- Right-click a video or a song and choose "Open with Pylon". To make Pylon your default player, use Settings → General → Default player.
-- Available in English and French. Pylon follows the language of your system; change it in Settings → General.
-
-### Tell us what you think
-- 🐞 Found a bug? [Open a bug report](https://github.com/dimitrimabom/Pylon/issues/new/choose)
-- 💡 Missing something? [Suggest an idea](https://github.com/dimitrimabom/Pylon/issues/new/choose)
-- 🆘 Stuck? [Ask for support](https://github.com/dimitrimabom/Pylon/issues/new/choose) (choose "I need support using Pylon")
-- 💬 Just chatting or asking a question: [Discussions](https://github.com/dimitrimabom/Pylon/discussions)
-
-## Screenshots
-
-These are screenshots of Pylon itself (not of the Figma file). The videos and the song were generated for the pictures.
-
-| Player with the subtitles settings | Library |
+| Library | Music |
 |---|---|
-| ![Player](docs/screenshots/player.png) | ![Library](docs/screenshots/library.png) |
-| Music mode | Library next to the video |
-| ![Music](docs/screenshots/music.png) | ![Side library](docs/screenshots/left.png) |
-| Settings | Customize the player |
-| ![Settings](docs/screenshots/settings.png) | ![Customize](docs/screenshots/customize.png) |
+| ![Library](docs/library.png) | ![Music](docs/music.png) |
 
-## Current state (Windows first)
+Not there yet: online subtitle search, recording, discs, light theme, macOS and Linux. RLC does not read DVD and Blu-ray discs.
 
-Working today:
-- Playback of video and audio through libVLC, tracks, subtitles (delay, appearance), picture and sound settings, equalizer, presets, queue, bookmarks, chapters
-- Library: folders, grid and list, search, playlists, recent items, resume, mini-player; also as a panel next to the video
-- Music mode with cover, waveform and ±15 s buttons
-- 11 settings pages, searchable, plus editable keyboard shortcuts and global hotkeys
-- Player bars you can rearrange by drag and drop, saved in profiles
-- Light and dark themes, 10 accent colors, English and French
-- Keyboard navigation with a visible focus frame
+## Build it
 
-Not done yet: online subtitle search, recording, converting, discs and capture devices, extensions, macOS and Linux builds.
-
-## Run it (development)
-
-Requirements: Python 3.11+, and [VLC](https://www.videolan.org/vlc/) installed (Pylon loads its libVLC).
+You need Windows, [Rust](https://rustup.rs/) with the MSVC toolchain, and [VLC 3](https://www.videolan.org/vlc/) installed: when there is no `vlc` folder next to `rlc.exe`, RLC uses the engine of the installed VLC.
 
 ```powershell
-python -m venv .venv
-.venv\Scripts\pip install PySide6-Essentials python-vlc
-.venv\Scripts\python src\pylon\main.py
+cd app
+cargo run --release
 ```
 
-A Windows installer recipe (PyInstaller + Inno Setup) is in `packaging/`.
+To make the installer, you also need Python 3, Git Bash and [Inno Setup 6.7](https://jrsoftware.org/isinfo.php):
 
-## Help wanted 🙌
+```sh
+cd app && cargo build --release
+sh ../setup/construire.sh
+```
 
-This is a community project and it needs more hands. You do not need to be an expert, pick anything:
+`setup/moteur.py` copies the parts of VLC that RLC uses. The code comments are in French; questions and pull requests are welcome in English or French.
 
-- **Design fidelity:** tell us where the app still differs from the Figma
-- **Subtitle search:** help choose a provider and build the online search
-- **macOS and Linux:** builds, packaging, testing (GitHub Actions)
-- **Translations:** add your language with `packaging/translate.py` (Qt `.ts` files in `src/pylon/i18n`)
-- **Accessibility:** try Pylon with a screen reader and tell us what is missing
-- **Bug reports:** try it on your own files and tell us what breaks
+## Help
 
-Open an issue to say what you want to take, or just send a pull request. See [CONTRIBUTING.md](CONTRIBUTING.md).
+- [Report a bug, suggest an idea or ask for help](https://github.com/dimitrimabom/RLC/issues/new/choose)
+- [Discussions](https://github.com/dimitrimabom/RLC/discussions)
+- Want to take part? See [CONTRIBUTING.md](CONTRIBUTING.md). A Linux version is the most wanted.
+
+## Credits
+
+- **Design:** based on [VLC Redesign (Community)](https://www.figma.com/design/brj874B5fHJXFv7zJ57enB/VLC-Redesign--Community-) by **juxtopposed** ([YouTube](https://www.youtube.com/@juxtopposed), [the video about this design](https://www.youtube.com/watch?v=ERFeOgqk324)). Full credit for the layout and visual language goes to them. The interface icons were exported from that design. If you are its author and would like something changed or removed, please open an issue.
+- **Playback:** libVLC, by VideoLAN and contributors.
+
+RLC is independent: it is not made by, affiliated with or endorsed by VideoLAN or juxtopposed. "VLC" and the cone are trademarks of VideoLAN.
 
 ## License
 
-Pylon's own code is released under the **GNU LGPL v3** (see [LICENSE](LICENSE)).
-Third-party components: libVLC (LGPL 2.1+, some modules GPL 2+), Qt 6 / PySide6 (LGPL 3), python-vlc (LGPL 2.1+), ffmpeg (GPL 3), Inter font (OFL 1.1).
-Because it ships GPL components, **the Windows installer as a whole is distributed under the GNU GPL v3**. Details in [packaging/LICENSES.txt](packaging/LICENSES.txt).
-"VLC" and the VLC cone are trademarks of VideoLAN and are not used by this project.
+RLC is released under the **GNU GPL v3** (see [LICENSE](LICENSE)). The components in the installer and their licenses are listed in [setup/licenses/LISEZMOI.txt](setup/licenses/LISEZMOI.txt).

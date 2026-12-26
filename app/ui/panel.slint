@@ -1,0 +1,176 @@
+import { T, Ico, Label, Btn } from "theme.slint";
+
+export struct Row { kind: string, id: string, text: string, value: string, at: float, from: float, on: bool, labels: int }
+struct Tab { id: string, text: string, icon: image, active: image }
+
+// Curseur des panneaux : piste de 16, poignée 8 x 24. Double-clic : valeur de départ.
+export component Slider inherits Rectangle {
+    in property <Row> it;
+    callback moved(float);
+    callback reset();
+    property <length> span: root.width - 12 * T.u;
+    property <length> knob: 2 * T.u + root.it.at * root.span;
+    property <length> start: root.it.from > 0 ? 6 * T.u + root.it.from * root.span : 2 * T.u;
+    height: 24 * T.u;
+    accessible-role: slider; accessible-label: root.it.text; accessible-value: root.it.value;
+    Rectangle {
+        y: 4 * T.u; height: 16 * T.u; border-radius: 5 * T.u; background: T.sunk;
+        Rectangle { x: min(root.start, root.knob); width: abs((root.knob + 4 * T.u - root.start) / 1px) * 1px; y: 2 * T.u; height: 12 * T.u; border-radius: 3 * T.u; background: T.accent-dim; }
+        if root.it.labels == 2: Rectangle { for i in 6: Rectangle { x: 5 * T.u + (i + 1) * root.span / 7; width: 2 * T.u; height: 8 * T.u; background: T.rule; } }
+    }
+    Rectangle { x: root.knob; width: 8 * T.u; height: 24 * T.u; border-radius: 3 * T.u; background: T.accent-mid; }
+    a := TouchArea {
+        mouse-cursor: pointer;
+        property <float> to: max(0, min(1, (self.mouse-x - 6 * T.u) / root.span));
+        pointer-event(e) => { if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { root.moved(self.to); } }
+        moved => { root.moved(self.to); }
+        double-clicked => { root.reset(); }
+    }
+}
+export component Switch inherits Rectangle {
+    in property <bool> on;
+    width: 68 * T.u; height: 32 * T.u; border-radius: 6 * T.u; background: T.sunk;
+    Rectangle { x: (root.on ? 3 : 32) * T.u; y: 3 * T.u; width: 33 * T.u; height: 26 * T.u; border-radius: 3 * T.u; background: root.on ? T.accent-dim : T.control;
+        animate x { duration: 120ms; easing: ease-out; }
+        Label { font-size: 12 * T.u; text: root.on ? (T.fr ? "OUI" : "ON") : (T.fr ? "NON" : "OFF"); color: root.on ? T.accent : T.dim; } }
+    Rectangle { x: (root.on ? 39 : 3) * T.u; y: 3 * T.u; width: 26 * T.u; height: 26 * T.u; border-radius: 3 * T.u; background: root.on ? T.accent-mid : T.knob-off; animate x { duration: 120ms; easing: ease-out; } }
+}
+component Line inherits Rectangle {
+    in property <Row> it;
+    in property <int> index;
+    callback act(string, string, string, float);
+    property <string> k: root.it.kind;
+    property <bool> listed: root.k == "item" || root.k == "mark";
+    width: 400 * T.u;
+    height: (k == "head" ? 52 : k == "title" ? 56 : k == "rule" ? 1 : k == "toggle" ? 56 : k == "choice" ? 68 : k == "button" ? 62 : k == "slider" ? (root.it.labels > 0 ? 112 : 92) : k == "queuehead" || k == "markhead" ? 62 : k == "option" ? 40 : 44) * T.u;
+    z: grip-on ? 5 : 1;
+    property <bool> grip-on: false;
+    property <length> shift: 0px;
+    accessible-role: list-item;
+    accessible-label: root.it.text;
+
+    if root.k == "rule": Rectangle { background: T.rule; }
+    if root.k == "head": Label { x: 24 * T.u; text: root.it.text; font-size: 16 * T.u; font-weight: 700; color: T.heading; }
+    if root.k == "title": Rectangle {
+        Label { x: 28 * T.u; text: root.it.text; color: T.dim; }
+        if root.it.id == "refresh": Btn { x: 342 * T.u; icon: @image-url("icons/refresh.svg"); label: root.it.text; clicked => { root.act("title", "refresh", "", 0); } }
+        if root.it.id == "addsubs": Btn { x: 342 * T.u; icon: @image-url("icons/add.svg"); label: T.fr ? "Ajouter des sous-titres" : "Add subtitles"; clicked => { root.act("title", "addsubs", "", 0); } }
+    }
+    if root.k == "note": Label { x: 28 * T.u; text: root.it.text; color: T.dim; }
+    if root.k == "toggle": Rectangle {
+        Label { x: 24 * T.u; text: root.it.text; color: T.dim; }
+        Switch { x: 312 * T.u; on: root.it.on; }
+        TouchArea { mouse-cursor: pointer; clicked => { root.act("toggle", root.it.id, "", 0); } }
+    }
+    if root.k == "choice": Rectangle {
+        Label { x: 24 * T.u; width: 140 * T.u; text: root.it.text; color: T.dim; }
+        Rectangle { x: 162 * T.u; width: 218 * T.u; height: 48 * T.u; border-radius: 6 * T.u; background: T.sunk;
+            Rectangle { x: 2 * T.u; y: 2 * T.u; width: 214 * T.u; height: 44 * T.u; border-radius: 4 * T.u; background: ca.has-hover ? T.hover : T.control; }
+            Label { x: 18 * T.u; width: 160 * T.u; text: root.it.value; }
+            Image { x: 180 * T.u; width: 24 * T.u; height: 24 * T.u; source: @image-url("icons/chevron_down.svg"); colorize: T.ico; transform-rotation: root.it.on ? 180deg : 0deg; }
+            ca := TouchArea { mouse-cursor: pointer; clicked => { root.act("choice", root.it.id, "", 0); } }
+        }
+    }
+    if root.k == "button": Rectangle {
+        x: 20 * T.u; y: 14 * T.u; width: 360 * T.u; height: 34 * T.u; border-radius: 4 * T.u; background: ba.has-hover ? T.control : T.sunk;
+        Label { text: root.it.text; font-weight: 700; color: T.dim; }
+        ba := TouchArea { mouse-cursor: pointer; clicked => { root.act("button", root.it.id, "", 0); } }
+    }
+    if root.k == "slider": Rectangle {
+        Label { x: 24 * T.u; y: 14 * T.u; height: 28 * T.u; text: root.it.text; color: T.dim; }
+        Rectangle { x: 240 * T.u; y: 12 * T.u; width: 140 * T.u; height: 32 * T.u; border-radius: 4 * T.u; background: T.sunk; Label { x: 12 * T.u; text: root.it.value; } }
+        Slider { x: 20 * T.u; y: 54 * T.u; width: 360 * T.u; it: root.it; moved(v) => { root.act("slider", root.it.id, "", v); } reset => { root.act("reset", root.it.id, "", 0); } }
+        if root.it.labels == 1: Rectangle { x: 20 * T.u; y: 82 * T.u; width: 360 * T.u; height: 18 * T.u;
+            Label { x: 0px; text: "-10 s"; font-size: 12 * T.u; color: T.dim; } Label { text: "0 s"; font-size: 12 * T.u; color: T.dim; } Label { x: parent.width - self.width; text: "+10 s"; font-size: 12 * T.u; color: T.dim; } }
+        if root.it.labels == 2: Rectangle { x: 26 * T.u; y: 82 * T.u; width: 348 * T.u; height: 18 * T.u;
+            for t[i] in ["0.25", "0.5", "0.75", "1", "1.25", "1.5", "1.75", "2"]: Label { x: max(-6 * T.u, min(354 * T.u - self.width, i * 348 * T.u / 7 - self.width / 2)); text: t; font-size: 12 * T.u; color: T.dim; } }
+    }
+    if root.k == "queuehead" || root.k == "markhead": Rectangle {
+        Label { x: 28 * T.u; text: root.it.text; color: T.dim; }
+        if root.k == "queuehead": Btn { x: 194 * T.u; icon: @image-url("icons/sort.svg"); label: T.fr ? "Inverser l'ordre" : "Reverse the order"; clicked => { root.act("queue", "reverse", "", 0); } }
+        if root.k == "queuehead": Btn { x: 233 * T.u; lit: root.it.on; icon: @image-url("icons/repeat_right.svg"); label: T.fr ? "Répéter" : "Repeat"; clicked => { root.act("queue", "repeat", "", 0); } }
+        if root.k == "queuehead": Btn { x: 274 * T.u; lit: root.it.at > 0; icon: @image-url("icons/shuffle_right.svg"); label: T.fr ? "Aléatoire" : "Shuffle"; clicked => { root.act("queue", "shuffle", "", 0); } }
+        Btn { x: 314 * T.u; icon: @image-url("icons/remove.svg"); label: T.fr ? "Retirer le dernier" : "Remove the last one"; clicked => { root.act(root.k == "queuehead" ? "queue" : "marks", "remove", "", 0); } }
+        Btn { x: 350 * T.u; icon: @image-url("icons/add.svg"); label: T.fr ? "Ajouter" : "Add"; clicked => { root.act(root.k == "queuehead" ? "queue" : "marks", "add", "", 0); } }
+    }
+    // lignes qu'on choisit
+    if root.listed || root.k == "line" || root.k == "option" || root.k == "chapter": Rectangle {
+        y: root.shift;
+        Rectangle { x: 12 * T.u; y: 2 * T.u; width: 376 * T.u; height: parent.height - 4 * T.u; border-radius: 4 * T.u; background: T.hover; visible: la.has-hover || root.grip-on; }
+        if (root.k == "line" || root.k == "option") && root.it.on: Image { x: (root.k == "option" ? 166 : 24) * T.u; width: 24 * T.u; height: 24 * T.u; source: @image-url("icons/check_active.svg"); colorize: T.accent; }
+        if root.k == "item": Image { x: 24 * T.u; width: 24 * T.u; height: 24 * T.u; source: @image-url("icons/move.svg"); colorize: T.ico; }
+        Label {
+            x: (root.k == "option" ? 196 : root.k == "item" || root.k == "line" ? 62 : 28) * T.u;
+            width: (root.k == "option" ? 184 : root.k == "item" ? 240 : root.k == "line" ? 310 : 260) * T.u;
+            text: root.it.text; color: root.k == "item" && root.it.on ? T.accent : T.heading;
+        }
+        if root.k != "line" && root.k != "option" && !(la.has-hover && root.listed && !root.it.on): Label { x: 376 * T.u - self.width; text: root.it.value; color: T.dim; }
+        la := TouchArea {
+            mouse-cursor: pointer; clicked => { root.act(root.k, root.it.id, root.it.value, 0); }
+            if self.has-hover && root.listed && !root.it.on: Btn { x: 346 * T.u; icon: @image-url("icons/remove.svg"); label: T.fr ? "Retirer" : "Remove"; clicked => { root.act("remove", root.k, "", root.it.id.to-float()); } }
+        }
+    }
+    // poignée : elle reste en place pendant que la ligne bouge
+    if root.k == "item": TouchArea {
+        x: 0px; width: 56 * T.u; mouse-cursor: self.pressed ? grabbing : grab;
+        moved => { root.grip-on = true; root.shift = max(-root.index * 44 * T.u, self.mouse-y - self.pressed-y); }
+        pointer-event(e) => { if (e.kind == PointerEventKind.up && root.grip-on) {
+            root.grip-on = false;
+            root.act("move", root.it.id, "", max(0, root.index - 1 + round(root.shift / (44 * T.u))));
+            root.shift = 0px;
+        } }
+    }
+}
+
+// Panneau flottant à droite, au-dessus de la barre du bas.
+export component Panel inherits Rectangle {
+    in property <string> group;
+    in property <string> tab;
+    in property <[Row]> rows;
+    in property <length> room;
+    callback act(string, string, string, float);
+    callback show-tab(string);
+    public function to-top() { flick.content-y = 0px; }
+    property <[Tab]> tabs: root.group == "tracks" ? [
+        { id: "video", text: T.fr ? "Vidéo" : "Video", icon: @image-url("icons/video.svg"), active: Ico.video },
+        { id: "audio", text: "Audio", icon: @image-url("icons/audio.svg"), active: Ico.audio },
+        { id: "subs", text: T.fr ? "Sous-titres" : "Subtitles", icon: @image-url("icons/subtitles.svg"), active: Ico.subs }]
+    : root.group == "settings" ? [
+        { id: "playback", text: T.fr ? "Lecture" : "Playback", icon: Ico.playback, active: Ico.playback },
+        { id: "vset", text: T.fr ? "Vidéo" : "Video", icon: @image-url("icons/video.svg"), active: Ico.video },
+        { id: "aset", text: "Audio", icon: @image-url("icons/audio.svg"), active: Ico.audio },
+        { id: "sset", text: T.fr ? "Sous-titres" : "Subtitles", icon: @image-url("icons/subtitles.svg"), active: Ico.subs }]
+    : [
+        { id: "queue", text: T.fr ? "File d'attente" : "Queue", icon: @image-url("icons/queue.svg"), active: Ico.queue },
+        { id: "bookmarks", text: T.fr ? "Signets" : "Bookmarks", icon: @image-url("icons/bookmarks.svg"), active: Ico.bookmarks },
+        { id: "chapters", text: T.fr ? "Chapitres" : "Chapters", icon: @image-url("icons/chapters.svg"), active: Ico.chapters }];
+    width: 400 * T.u; height: min(root.room, (root.group == "tracks" ? 524 : 946) * T.u);
+    border-radius: 10 * T.u; background: T.stage; border-width: 1px; border-color: T.panel-edge; clip: true;
+    TouchArea { scroll-event(e) => { accept } }
+    Rectangle { x: 1px; y: 1px; width: parent.width - 2px; height: 50 * T.u; background: T.header; border-top-left-radius: 9 * T.u; border-top-right-radius: 9 * T.u;
+        for t[i] in root.tabs: Rectangle {
+            property <bool> on: t.id == root.tab;
+            property <length> w: root.group == "settings" ? 93 * T.u : 112 * T.u;
+            x: 14 * T.u + i * (self.w + (root.group == "settings" ? 0 : 18) * T.u); width: self.w;
+            accessible-role: AccessibleRole.tab; accessible-label: t.text; accessible-item-selected: self.on;
+            HorizontalLayout { alignment: center; spacing: 7 * T.u;
+                VerticalLayout { alignment: center; Image { width: 20 * T.u; height: 20 * T.u; source: on ? t.active : t.icon; colorize: on ? transparent : T.mark; } }
+                Label { text: t.text; font-size: 12 * T.u; color: on ? T.text : T.dim; }
+            }
+            if self.on: Rectangle { y: parent.height - 2 * T.u; height: 2 * T.u; background: T.accent; }
+            TouchArea { mouse-cursor: pointer; clicked => { root.show-tab(t.id); } }
+        }
+    }
+    flick := Flickable {
+        x: 0px; y: 51 * T.u; width: 100%; height: parent.height - 52 * T.u - (root.group == "tracks" ? 62 * T.u : 0px); interactive: false;
+        content-width: self.width; content-height: list.preferred-height + 8 * T.u;
+        list := VerticalLayout { alignment: start; for r[i] in root.rows: Line { it: r; index: i; act(k, id, v, at) => { root.act(k, id, v, at); } } }
+    }
+    if flick.content-height > flick.height + 1px: Rectangle { x: 394 * T.u; width: 3 * T.u; border-radius: 1.5 * T.u; background: T.knob-off;
+        y: flick.y - flick.content-y / flick.content-height * flick.height; height: flick.height * (flick.height / flick.content-height); }
+    if root.group == "tracks": Rectangle {
+        x: 20 * T.u; y: parent.height - 52 * T.u; width: 360 * T.u; height: 32 * T.u; border-radius: 4 * T.u; background: pa.has-hover ? T.control : T.sunk;
+        Label { text: T.fr ? "Afficher les préférences" : "Show preferences"; font-weight: 700; color: T.dim; }
+        pa := TouchArea { mouse-cursor: pointer; clicked => { root.act("button", "prefs", "", 0); } }
+    }
+}

@@ -1,0 +1,20 @@
+RLC - licences / licenses
+=========================
+
+RLC se sert du moteur de VLC (libVLC) pour lire les fichiers. Les fichiers du moteur sont dans le dossier « vlc », à part :
+on peut les remplacer. Certains de ses modules sont sous GNU GPL (conversion x264, décodage MAD, diffusion adaptative...) :
+prise dans son ensemble, l'application installée se redistribue donc selon les termes de la GNU GPL 3.
+
+RLC uses the VLC engine (libVLC) to play files. The engine files are kept apart, in the "vlc" folder, and can be replaced.
+Some of its modules are under the GNU GPL (x264 conversion, MAD decoding, adaptive streaming...), so the installed application
+as a whole is redistributed under the terms of the GNU GPL 3.
+
+* libVLC, libVLCcore et modules 3.0.24 (VideoLAN et contributeurs) - https://www.videolan.org/
+  GNU LGPL 2.1 ou ultérieure, et GNU GPL 2 ou ultérieure pour certains modules.
+  Code source : https://download.videolan.org/pub/videolan/vlc/3.0.24/
+  Livré sans l'interface de VLC ni les modules dont RLC ne se sert pas.
+  RLC n'est ni affilié à VideoLAN ni approuvé par VideoLAN ; « VLC » et le cône sont des marques de VideoLAN.
+* Slint (SixtyFPS GmbH), interface - https://slint.dev/ - GNU GPL 3
+* femtovg (modifié), resvg, winit, image, serde, windows-rs et leurs dépendances - licences MIT, Apache 2.0, BSD ou MPL 2.0 - https://crates.io/
+* Police Chakra Petch (The Chakra Petch Project Authors) - SIL Open Font License 1.1 - https://github.com/m4rc1e/Chakra-Petch
+* Design : d'après « VLC Redesign (Community) » de juxtopposed (Figma Community), qui n'a ni réalisé ni approuvé RLC.
